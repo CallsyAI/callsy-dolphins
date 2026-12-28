@@ -15,7 +15,6 @@ aside span{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radi
 aside span:first-of-type{background:var(--hover);color:var(--ink);font-weight:500}
 
 main{position:relative;flex:1;display:flex;flex-direction:column;padding:12px 16px 16px;overflow:hidden;touch-action:pan-y}
-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--ink);transition:opacity .4s}
 header{position:relative;display:flex;gap:8px;justify-content:space-between}
 header button{flex:none}
 header div{display:flex;flex:none;gap:2px}
@@ -31,7 +30,7 @@ fieldset input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2p
 #col{position:relative;flex:1;display:flex;flex-direction:column;width:100%;max-width:768px;margin:0 auto;min-height:0}
 #hello{flex:1.05;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px}
 h1{margin:0;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-.025em;text-align:center}
-#ideas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding-bottom:12px}
+#ideas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding-top:14px}
 #ideas button{min-height:38px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}
 #ideas button:hover{background:var(--hover)}
 form{position:relative;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 1px 2px #0001}
@@ -55,6 +54,7 @@ fieldset label.on span{box-shadow:inset 0 -2px var(--ink)}
 #tune label{display:block;margin-bottom:8px;font-weight:500}
 #tune output{float:right;color:var(--soft);font-weight:400}
 #tune input{display:block;width:100%;height:26px;margin:0;accent-color:var(--ink);cursor:pointer}
+#tune select{float:right;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;font:inherit}
 #tune button{width:100%;min-height:38px;border:1px solid var(--line);border-radius:10px;font-weight:500}
 #tune button+button{margin-top:8px;border-color:transparent;color:var(--soft)}
 #tune button:hover{background:var(--hover)}

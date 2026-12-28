@@ -1,0 +1,74 @@
+{
+  "name": "@callsy/dolphins",
+  "version": "1.0.0",
+  "description": "Particle dolphins that jump out of any element on your page. WebGL2, no dependencies, with an optional React component.",
+  "keywords": [
+    "dolphins",
+    "particles",
+    "animation",
+    "webgl",
+    "webgl2",
+    "canvas",
+    "react",
+    "chat",
+    "hero",
+    "background"
+  ],
+  "license": "ISC",
+  "author": "Laimonas Sutkus",
+  "homepage": "https://github.com/CallsyAI/callsy-dolphins#readme",
+  "bugs": "https://github.com/CallsyAI/callsy-dolphins/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CallsyAI/callsy-dolphins.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "dev": "vite demo",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "lint:package": "publint --strict",
+    "prepack": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

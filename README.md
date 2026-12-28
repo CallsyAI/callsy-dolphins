@@ -1,35 +1,207 @@
-# Callsy dolphins
+<div align="center">
 
-Dolphins made of particles that jump out of the chat bar and dive back in. Press Enter and everything explodes into a clean chat.
+# 🐬 @callsy/dolphins
 
-Plain JavaScript and WebGL2. No build step and no dependencies. Only the Inter font loads from Google Fonts.
+**Particle dolphins that jump out of any element on your page, and explode when you press Enter.**
 
-## Run
+Real physics. No dependencies. 11 kB.
 
-Open `index.html` in a browser.
+[![npm](https://img.shields.io/npm/v/@callsy/dolphins?color=black&label=npm)](https://www.npmjs.com/package/@callsy/dolphins)
+[![CI](https://github.com/CallsyAI/callsy-dolphins/actions/workflows/ci.yml/badge.svg)](https://github.com/CallsyAI/callsy-dolphins/actions/workflows/ci.yml)
+[![types](https://img.shields.io/npm/types/@callsy/dolphins?color=black)](https://www.npmjs.com/package/@callsy/dolphins)
+[![license](https://img.shields.io/npm/l/@callsy/dolphins?color=black)](LICENSE)
 
-## Files
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/hero-dark.webp">
+  <img src="media/hero-light.webp" alt="Three dolphins jump out of a chat box, two more cross in the air, and everything explodes when the message is sent" width="100%">
+</picture>
 
-- `index.html` - a mock of the dashboard.
-- `style.css` - its styles, in light and dark.
-- `dolphins.js` - the jumps, the shape of the dolphin, the splashes, the chat and the settings.
-- `shaders.js` - draws the dots on the graphics card.
+[Install](#install) · [Quick start](#quick-start) · [Jumps](#jumps) · [Area](#area) · [Options](#options) · [Methods](#methods) · [Recipes](#recipes)
 
-## Settings
+</div>
 
-The Tune panel changes the settings, and "Copy settings" copies the current values. The values used when the page opens are at the top of `dolphins.js`:
+## Why it looks alive
 
-- `SLIDERS` - size 130%, height 60%, distance 100%, splash 10%, speed 35% and fade 80%.
-- `FIRST_JUMP` - `Skips`. Use `Mix` to play all jumps in random order.
+- 🌊 **Real physics.** In the air only gravity moves a dolphin, so it never hovers. The body swims along one curve, so the tail goes where the head went.
+- 💦 **Real splashes.** Every drop is thrown once. After that only gravity and air move it.
+- 📐 **Stays where you put it.** Pick an element, a width and a height. The jumps fit inside, and no dot leaves the area.
+- 💥 **Explodes on command.** One call turns the dolphins into a burst over the whole page, and tells you when to show the next screen.
+- 🌗 **Light and dark.** The dots take the text color of your page, in any CSS color format.
+- ⚛️ **Works everywhere.** Plain JavaScript or a React component. Typed, and safe to render on a server.
+
+## Install
+
+```bash
+npm install @callsy/dolphins
+```
+
+## Quick start
+
+The dolphins need two elements. The `container` holds the animation, and the `anchor` is what they jump out of.
+
+### JavaScript
+
+```html
+<main style="position: relative">
+  <form id="composer">...</form>
+</main>
+```
+
+```js
+import {Dolphins} from "@callsy/dolphins"
+
+const dolphins = new Dolphins({
+  container: document.querySelector("main"),
+  anchor: document.querySelector("#composer"),
+})
+```
+
+### React
+
+```tsx
+import {useRef, useState} from "react"
+import {Dolphins} from "@callsy/dolphins/react"
+
+export const Home = () => {
+  const composer = useRef<HTMLFormElement>(null)
+  const [isSending, setIsSending] = useState(false)
+
+  return (
+    <main style={{position: "relative"}}>
+      <Dolphins anchor={composer} jump="pod" maxWidth={640} isExploding={isSending}/>
+      <form ref={composer} onSubmit={(event) => { event.preventDefault(); setIsSending(true) }}>...</form>
+    </main>
+  )
+}
+```
+
+The component covers the nearest parent that has a CSS position. It never catches a click.
+
+> [!TIP]
+> Give the anchor a solid background and a position, for example `position: relative`. The dolphins then rise from behind it.
 
 ## Jumps
 
-Every jump is one or more leaps with a little randomness. They are listed in `JUMPS` in `dolphins.js`: Leap, Duet, Side by side, Chase, Mother and calf, Pod and Skips.
+Every jump is a little different each time. Use `mix` to play all of them in random order.
 
-## How it moves
+<p align="center">
+  <img src="media/leap.webp" alt="leap: one dolphin" width="49%">
+  <img src="media/duet.webp" alt="duet: two dolphins cross in the air" width="49%">
+  <img src="media/side-by-side.webp" alt="side-by-side: two dolphins fly next to each other" width="49%">
+  <img src="media/chase.webp" alt="chase: one dolphin follows the other" width="49%">
+  <img src="media/mother-and-calf.webp" alt="mother-and-calf: a big and a small dolphin" width="49%">
+  <img src="media/pod.webp" alt="pod: three dolphins in a wave" width="49%">
+  <img src="media/skips.webp" alt="skips: one dolphin skips over the water" width="49%">
+</p>
 
-- In the air only gravity moves a dolphin, so it never hovers.
-- The body swims along one curve, so the tail goes where the head went.
-- Every drop of a splash is thrown once, and then only gravity and air move it.
-- Nothing is animated when the system asks for reduced motion.
-- The animation stops completely when a chat is open.
+## Area
+
+The area sits on the top edge of the anchor. It is as wide as the anchor, until you make it smaller. A group that does not fit gets smaller as a whole, so the jump keeps its shape.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/area-dark.webp">
+  <img src="media/area-light.webp" alt="The same jump in a full area, in a narrow area, and in a low area on the right" width="100%">
+</picture>
+
+## Options
+
+All options work in both versions. Only `anchor` is required, and `container` too in plain JavaScript.
+
+**Place**
+
+- `container` - The element that holds the animation. The explosion fills it. It needs a CSS position. _JavaScript only._
+- `anchor` - The element the dolphins jump out of. Its top edge is the water. In React this is a ref.
+- `maxWidth` - Widest area in pixels. Default: the width of the anchor.
+- `maxHeight` - Highest place over the anchor in pixels. Default: the top of the container.
+- `align` - Side of the anchor where a narrower area sits: `"left"`, `"center"` or `"right"`. Default: `"center"`.
+
+**Motion**
+
+- `jump` - `"leap"`, `"duet"`, `"side-by-side"`, `"chase"`, `"mother-and-calf"`, `"pod"`, `"skips"` or `"mix"`. Default: `"skips"`.
+- `height` - Height of the jumps. Default: `0.6`.
+- `distance` - Length of the jumps. Default: `1`.
+- `speed` - Speed of the film. `1` is slow motion at half of the real speed. Default: `0.35`.
+
+**Look**
+
+- `size` - Size of the dolphins. Default: `1.3`.
+- `splash` - Strength of the splashes, from `0` to `1`. Default: `0.1`.
+- `fade` - How much the dolphins fade into the page, from `0` to `1`. The explosion never fades. Default: `0.8`.
+- `color` - Any CSS color. Default: the text color of the container.
+
+**Events**
+
+- `onJump(name)` - Runs when a jump starts.
+- `isExploding` - Explodes the dolphins when it turns true, and brings them back when it turns false. _React only._
+- `onBurst()` - Runs when the dots start to fly out. _React only._
+
+> [!NOTE]
+> The defaults are calm, so the dolphins stay in the background. For the look in the pictures above, use `fade: 0`, `height: 0.95`, `speed: 0.95` and `splash: 0.35`.
+
+## Methods
+
+```js
+dolphins.set({jump: "duet", maxWidth: 480}) // Changes any option except the container.
+dolphins.drip(120)                          // Throws up one drop, 120 pixels from the left side of the anchor.
+dolphins.explode(() => showChat())          // Explodes. The callback is the moment to change the page.
+dolphins.reset()                            // Brings the dolphins back.
+dolphins.destroy()                          // Stops everything and removes the canvas.
+```
+
+The names of all jumps are exported as `JUMP_NAMES`.
+
+## Recipes
+
+**Explode into the next page**
+
+```js
+form.addEventListener("submit", (event) => {
+  event.preventDefault()
+  dolphins.explode(() => document.body.classList.add("chat"))
+})
+```
+
+In React, put `<Dolphins>` in a layout that stays on the screen. The explosion then goes on over the next page, and the dolphins find the new anchor when the user comes back.
+
+```tsx
+<Dolphins anchor={composer} isExploding={isSending} onBurst={() => navigate(`/chats/${id}`)}/>
+```
+
+**A drop for every typed letter**
+
+```js
+input.addEventListener("input", () => dolphins.drip(12 + input.value.length * 8))
+```
+
+**A small dolphin in the corner of a card**
+
+```js
+new Dolphins({container: card, anchor: card.querySelector("footer"), jump: "leap", maxWidth: 200, maxHeight: 120, align: "right"})
+```
+
+## Good to know
+
+- **Less motion.** A still picture shows when the system asks for reduced motion, and the explosion is skipped. The callback still runs.
+- **Speed.** Everything is drawn with one shader on the graphics card. The animation stops completely after an explosion.
+- **Browsers.** It works in every browser with WebGL2. Without it nothing shows, and the explosion callback still runs.
+- **Screen readers.** The canvas is hidden from them.
+- **Servers.** You can import and render it on a server. The dolphins start in the browser.
+
+## Playground
+
+Clone the repository and try every option on a mock dashboard. The **Copy code** button gives you the options you picked.
+
+```bash
+npm install
+npm run dev
+```
+
+<img src="media/playground.webp" alt="The playground with sliders for every option" width="100%">
+
+## Contributing
+
+Ideas for new jumps are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[ISC](LICENSE), made with 🐬 at [Callsy](https://callsy.ai).

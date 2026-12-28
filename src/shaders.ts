@@ -1,26 +1,34 @@
-// Places every dot of the dolphins and of the water.
-const VERTEX_SHADER = `#version 300 es
+import {DOLPHINS, SEGMENTS, SPLASHES} from "./shape.js"
+
+/** Seconds that the dots pull together before they explode. */
+export const PULL = .28
+
+/** Places every dot of the dolphins and of the water. */
+export const VERTEX_SHADER = `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aBody; // Along from nose to tail, up, side. Shade from dark to pale.
 layout(location=1) in vec4 aKind; // Part: 0 body, 1 fin, 2 flipper, 3 water. Slot. Direction of the skin: up, side.
 layout(location=2) in vec4 aSeed; // Four random numbers.
 uniform vec2 uRes;
 uniform float uDpr, uTime, uBurst, uDark;
-uniform vec3 uPointer, uBar;
-uniform vec4 uMass[5];   // Center of mass, body length.
-uniform float uRoll[5];
-uniform float uLight;    // How much the light shapes the skin.
-uniform vec2 uSpine[85];  // Seventeen points from nose to tail for each dolphin.
-uniform vec4 uPlane[5];  // Heading in x and z, opacity, height of the water.
-uniform vec4 uMove[5];   // Velocity along the heading and up, wetness, whether it is jumping.
-uniform vec4 uSplash[16]; // Place, age in seconds.
-uniform vec4 uThrow[16];  // Pixels in a meter, speed in meters a second, kind, speed along the surface.
-uniform vec4 uFlow[16];   // Seconds the body needs to pass, its radius in meters, a random number.
+uniform vec3 uPointer;
+uniform vec4 uArea;      // Middle and height of the water, half width, highest place.
+uniform vec4 uMass[${DOLPHINS}];   // Center of mass, body length.
+uniform float uRoll[${DOLPHINS}];
+uniform vec2 uSpine[${DOLPHINS * (SEGMENTS + 1)}]; // Points from nose to tail for each dolphin.
+uniform vec4 uPlane[${DOLPHINS}];  // Heading in x and z, opacity, height of the water.
+uniform vec4 uMove[${DOLPHINS}];   // Velocity along the heading and up, wetness, whether it is jumping.
+uniform vec4 uSplash[${SPLASHES}]; // Place, age in seconds.
+uniform vec4 uThrow[${SPLASHES}];  // Pixels in a meter, speed in meters a second, kind, speed along the surface.
+uniform vec4 uFlow[${SPLASHES}];   // Seconds the body needs to pass, its radius in meters, a random number.
 out float vAlpha;
 
 const float CAMERA = 1100.;
 const float PI = 3.14159265;
 const float GRAVITY = 9.81;
+const float PULL = ${PULL.toFixed(2)};
+const float LIGHT = .6; // How much the light shapes the skin.
+const int SEGMENTS = ${SEGMENTS};
 
 struct Dot { vec3 pos; float size; float alpha; };
 
@@ -34,7 +42,7 @@ float chance(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
 Dot water() {
   int i = int(aKind.y);
   vec4 e = uSplash[i], t = uThrow[i], flow = uFlow[i];
-  Dot none = Dot(vec3(uBar.xy, 0.), 1., 0.);
+  Dot none = Dot(vec3(uArea.xy, 0.), 1., 0.);
   if (e.w < 0.) return none;
   float grain = pow(aSeed.z, 3.5), extra = fract(aSeed.x * 91.7 + aSeed.y * 37.3), pick = fract(aSeed.w * 53.1 + aSeed.z * 17.9);
   float birth, ring, out1, up, lean, a = aSeed.x * 2. * PI;
@@ -93,18 +101,18 @@ Dot water() {
 Dot dolphin() {
   int i = int(aKind.y);
   vec4 mass = uMass[i], plane = uPlane[i], move = uMove[i];
-  if (move.w < .5) return Dot(vec3(uBar.xy, 0.) + (aSeed.xyz - .5) * vec3(uBar.z * 1.4, 20., 60.), 1.6, 0.);
+  if (move.w < .5) return Dot(vec3(uArea.xy, 0.) + (aSeed.xyz - .5) * vec3(uArea.z * 1.4, 20., 60.), 1.6, 0.);
 
   float along = aBody.x;
   vec2 slice = aBody.yz;
 
   // Place on the spine.
-  float place = along * 16.;
-  int j = clamp(int(place), 0, 15), base = i * 17;
+  float place = along * float(SEGMENTS);
+  int j = clamp(int(place), 0, SEGMENTS - 1), base = i * (SEGMENTS + 1);
   float f = place - float(j);
   vec2 b = uSpine[base + j], c = uSpine[base + j + 1];
   vec2 a = j > 0 ? uSpine[base + j - 1] : 2. * b - c;
-  vec2 d = j < 15 ? uSpine[base + j + 2] : 2. * c - b;
+  vec2 d = j < SEGMENTS - 1 ? uSpine[base + j + 2] : 2. * c - b;
   vec2 k1 = c - a, k2 = 2. * a - 5. * b + 4. * c - d, k3 = 3. * b - a - 3. * c + d;
   vec2 at = .5 * (2. * b + k1 * f + k2 * f * f + k3 * f * f * f);
   vec2 t2 = -normalize(k1 + 2. * k2 * f + 3. * k3 * f * f + vec2(.0001, 0.)), n2 = vec2(-t2.y, t2.x);
@@ -131,9 +139,11 @@ Dot dolphin() {
 
   float shade = aBody.w;
   float lit = max(light, 0.);
-  float inkTone = mix(.96, .12, shade) * mix(1., 1.14 - .5 * lit, uLight) + .14 * smoothstep(.35, .0, n.z) * step(aKind.x, .5) - shine * uLight;
-  float glowTone = mix(.27, 1., shade) * mix(1., .62 + .5 * lit, uLight) + shine * uLight;
-  float alpha = clamp(mix(inkTone, glowTone, uDark), .06, 1.) * near * isOver * plane.z;
+  float inkTone = mix(.96, .12, shade) * mix(1., 1.14 - .5 * lit, LIGHT) + .14 * smoothstep(.35, .0, n.z) * step(aKind.x, .5) - shine * LIGHT;
+  float glowTone = mix(.27, 1., shade) * mix(1., .62 + .5 * lit, LIGHT) + shine * LIGHT;
+  // The dots of a small dolphin sit closer together, so each one shows less.
+  float thin = min(mass.w / 152., 1.);
+  float alpha = clamp(mix(inkTone, glowTone, uDark), .06, 1.) * near * isOver * plane.z * thin * thin;
   float size = clamp(mass.w / 132., 1.15, 2.7);
 
   // Water runs off the skin. The air slows it, so it trails behind the body.
@@ -155,9 +165,9 @@ void main() {
 
   // Everything pulls in, then explodes past the camera.
   if (uBurst > 0.) {
-    vec3 origin = vec3(uBar.x, uBar.y - 30., -120.);
-    float pull = smoothstep(0., .28, uBurst) * (1. - smoothstep(.28, .36, uBurst));
-    float q = max(uBurst - .28, 0.) / 1.25;
+    vec3 origin = vec3(uArea.x, uArea.y - 30., -120.);
+    float pull = smoothstep(0., PULL, uBurst) * (1. - smoothstep(PULL, PULL + .08, uBurst));
+    float q = max(uBurst - PULL, 0.) / 1.25;
     vec3 away = d.pos - origin;
     d.pos = origin + away * (1. - .3 * pull);
     d.pos += normalize(away + (aSeed.xyz - .5) * 300.) * q * (1. + q) * (420. + aSeed.w * 900.);
@@ -174,17 +184,21 @@ void main() {
     return;
   }
   float zoom = CAMERA / depth;
-  vec2 at = d.pos.xy * zoom, gap = at - uPointer.xy;
+  vec2 at = uArea.xy + (d.pos.xy - uArea.xy) * zoom, gap = at - uPointer.xy;
   float push = uPointer.z * exp(-dot(gap, gap) / 7000.);
   at += gap / (length(gap) + .01) * push * 34.;
   gl_Position = vec4(at / (uRes * .5), 0., 1.);
   gl_PointSize = min(d.size * mix(1., zoom, .7), 22.) * uDpr;
-  vAlpha = d.alpha;
+
+  // Nothing shows outside the area until everything explodes.
+  float side = abs(at.x - uArea.x) - uArea.z, top = at.y - uArea.y - uArea.w;
+  float inside = (1. - smoothstep(-14., -2., side)) * (1. - smoothstep(-14., -2., top));
+  vAlpha = d.alpha * mix(inside, 1., smoothstep(0., PULL, uBurst));
 }
 `
 
-// Draws every dot as a small soft circle.
-const FRAGMENT_SHADER = `#version 300 es
+/** Draws every dot as a small soft circle. */
+export const FRAGMENT_SHADER = `#version 300 es
 precision mediump float;
 in float vAlpha;
 uniform vec3 uInk;
