@@ -89,7 +89,7 @@ Dot water() {
   p.xz += v.xz * slowed;
   p.y = (v.y + GRAVITY / drag) * slowed - GRAVITY * age / drag;
   float alpha = mix(.42, .85, grain) * exp(-age * mix(1.5, .1, grain)) * step(0., p.y) * smoothstep(0., .02, age);
-  float size = mix(1., 3.1, grain);
+  float size = mix(1.4, 4., grain);
   return Dot(e.xyz + p * t.x, size * clamp(t.x / 90., .8, 1.4), alpha);
 }
 
@@ -145,7 +145,7 @@ Dot dolphin() {
   // The dots of a small dolphin sit closer together, so each one shows less.
   float thin = min(mass.w / 152., 1.);
   float alpha = clamp(mix(inkTone, glowTone, uDark), .06, 1.) * near * isOver * plane.z * thin * thin;
-  float size = clamp(mass.w / 132., 1.15, 2.7);
+  float size = clamp(mass.w / 76., 2., 4.7);
 
   // Water runs off the skin. The air slows it, so it trails behind the body.
   if (aSeed.y < .05 && aKind.x < .5) {
@@ -154,7 +154,7 @@ Dot dolphin() {
     p += -v * age * age * 1.5 + ((aSeed.xzw - .5) * 1.5 * age) * scale;
     p.y -= .5 * GRAVITY * age * age * .35 * scale;
     alpha = move.z * (1. - age * 2.) * step(plane.w, p.y) * isOver * .6 * (1. - smoothstep(0., .6, uGone));
-    size = mix(.9, 1.9, aSeed.z * aSeed.z);
+    size = mix(1.6, 3.3, aSeed.z * aSeed.z);
   }
   return Dot(p, size, alpha);
 }
