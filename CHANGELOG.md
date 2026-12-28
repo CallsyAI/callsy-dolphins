@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 This project adheres to [semantic versioning](https://semver.org/).
 
+## 2.2.0
+
+- The smoke finishes when the dolphins are removed, so it drifts on over the next page. Before, it was cut off.
+
 ## 2.1.0
 
 - The dolphins and the water have a quarter of the dots, and each dot is a little bigger. A frame costs less than half on a computer without a graphics card.

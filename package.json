@@ -1,6 +1,6 @@
 {
   "name": "@callsy/dolphins",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Particle dolphins that jump out of any element on your page. WebGL2, no dependencies, with an optional React component.",
   "keywords": [
     "dolphins",

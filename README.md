@@ -145,7 +145,7 @@ dolphins.set({jump: "duet", maxWidth: 480}) // Changes any option except the con
 dolphins.drip(120)                          // Throws up one drop, 120 pixels from the left side of the anchor.
 dolphins.dissolve(() => showChat())         // Turns into smoke. The callback is the moment to change the page.
 dolphins.reset()                            // Brings the dolphins back.
-dolphins.destroy()                          // Stops everything and removes the canvas.
+dolphins.destroy()                          // Removes the canvas. Smoke that still drifts finishes first.
 ```
 
 The names of all jumps are exported as `JUMP_NAMES`.
@@ -161,7 +161,7 @@ form.addEventListener("submit", (event) => {
 })
 ```
 
-In React, put `<Dolphins>` in a layout that stays on the screen. The smoke then drifts on over the next page, and the dolphins find the new anchor when the user comes back.
+In React, the smoke drifts on over the next page, even when `<Dolphins>` was on the page before it.
 
 ```tsx
 <Dolphins anchor={composer} isDissolving={isSending} onDissolve={() => navigate(`/chats/${id}`)}/>
