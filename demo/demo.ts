@@ -21,10 +21,10 @@ $("ideas").innerHTML = IDEAS.map((idea) => `<button type="button">${idea}</butto
 $("title").textContent = hour < 5 || hour >= 18 ? "Good evening" : hour < 12 ? "Good morning" : "Good afternoon"
 
 // Every slider has a key, a name, a lowest, a highest and a first value.
-type SliderKey = "maxWidth" | "maxHeight" | "size" | "height" | "distance" | "splash" | "speed" | "fade"
+type SliderKey = "maxWidth" | "maxHeight" | "size" | "height" | "distance" | "splash" | "speed" | "fade" | "dots"
 const SLIDERS: [SliderKey, string, number, number, number][] = [
   ["maxWidth", "Max width", 200, 768, 768], ["maxHeight", "Max height", 60, 500, 500],
-  ["size", "Size", .6, 1.5, 1.3], ["height", "Height", .3, 1.4, .6], ["distance", "Distance", .4, 1.4, 1], ["splash", "Splash", 0, 1, .1], ["speed", "Speed", .2, 2, .35], ["fade", "Fade", 0, .9, .8],
+  ["size", "Size", .6, 1.5, 1.3], ["height", "Height", .3, 1.4, .6], ["distance", "Distance", .4, 1.4, 1], ["splash", "Splash", 0, 1, .1], ["speed", "Speed", .2, 2, .35], ["fade", "Fade", 0, .9, .8], ["dots", "Dots", .1, 4, 1],
 ]
 const getFirst = () => ({jump: "skips", align: "center", ...Object.fromEntries(SLIDERS.map(([key, , , , value]) => [key, value]))}) as Omit<DolphinsSettings, "color" | "onJump">
 let settings = getFirst()

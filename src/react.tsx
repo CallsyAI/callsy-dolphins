@@ -30,7 +30,7 @@ const useUnmountEffect = typeof document === "undefined" ? useEffect : useLayout
  */
 export const Dolphins = ({
   anchor, isDissolving = false, onDissolve, className,
-  jump, maxWidth, maxHeight, align, size, height, distance, splash, speed, fade, color, onJump,
+  jump, maxWidth, maxHeight, align, size, height, distance, splash, speed, fade, dots, color, onJump,
 }: DolphinsProps) => {
   const container = useRef<HTMLDivElement>(null)
   const animation = useRef<DolphinsAnimation>(null)
@@ -40,7 +40,7 @@ export const Dolphins = ({
   useEffect(() => {
     callbacks.current = {onDissolve: onDissolve, onJump: onJump}
     if (!container.current || !anchor.current) return
-    const settings = {jump: jump, maxWidth: maxWidth, maxHeight: maxHeight, align: align, size: size, height: height, distance: distance, splash: splash, speed: speed, fade: fade, color: color}
+    const settings = {jump: jump, maxWidth: maxWidth, maxHeight: maxHeight, align: align, size: size, height: height, distance: distance, splash: splash, speed: speed, fade: fade, dots: dots, color: color}
     if (animation.current) animation.current.set({...settings, anchor: anchor.current})
     else animation.current = new DolphinsAnimation({...settings, container: container.current, anchor: anchor.current, onJump: (name) => callbacks.current.onJump?.(name)})
   })

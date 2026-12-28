@@ -20,12 +20,14 @@ export interface DolphinsSettings {
   height: number
   /** Length of the jumps. Default: 1. */
   distance: number
-  /** Strength of the splashes, from 0 to 1. Default: 0.1. */
+  /** Strength of the splashes, from 0 to 1. 0 turns all water off. Default: 0.1. */
   splash: number
   /** Speed of the film. 1 is slow motion at half of the real speed. Default: 0.35. */
   speed: number
   /** How much the dolphins fade into the page, from 0 to 1. They get a little clearer while they dissolve. Default: 0.8. */
   fade: number
+  /** Amount of dots. 1 is about 20,000 dots, and 0.5 is half of them. Fewer dots are bigger. Default: 1. */
+  dots: number
   /** Any CSS color of the dots. Default: the text color of the container. */
   color: string
   /** Runs when a jump starts. */

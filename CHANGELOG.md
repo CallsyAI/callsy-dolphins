@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 This project adheres to [semantic versioning](https://semver.org/).
 
+## 2.3.0
+
+- New option `dots` sets the amount of dots. `1` is about 20,000 dots.
+- `splash: 0` now turns all water off. Before, a few drops still ran off the skin.
+
 ## 2.2.0
 
 - The smoke finishes when the dolphins are removed, so it drifts on over the next page. Before, it was cut off.

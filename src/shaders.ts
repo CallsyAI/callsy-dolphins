@@ -8,6 +8,8 @@ layout(location=1) in vec4 aKind; // Part: 0 body, 1 fin, 2 flipper, 3 water. Sl
 layout(location=2) in vec4 aSeed; // Four random numbers.
 uniform vec2 uRes;
 uniform float uDpr, uTime, uDark;
+uniform float uDotSize;
+uniform float uWater; // Strength of the splashes. Without water the skin is dry too.
 uniform float uGone; // Seconds since the dolphins started to dissolve, or 0.
 uniform float uFilm; // Seconds of the film in one real second.
 uniform vec3 uPointer;
@@ -148,7 +150,7 @@ Dot dolphin() {
   float size = clamp(mass.w / 76., 2., 4.7);
 
   // Water runs off the skin. The air slows it, so it trails behind the body.
-  if (aSeed.y < .05 && aKind.x < .5) {
+  if (uWater > 0. && aSeed.y < .05 && aKind.x < .5) {
     float age = fract(uTime * 1.9 + aSeed.z * 9.) * .5, scale = mass.w / 2.5;
     vec3 v = heading * move.x + vec3(0., move.y, 0.);
     p += -v * age * age * 1.5 + ((aSeed.xzw - .5) * 1.5 * age) * scale;
@@ -185,7 +187,7 @@ void main() {
   float push = uPointer.z * exp(-dot(gap, gap) / 7000.);
   at += gap / (length(gap) + .01) * push * 34.;
   gl_Position = vec4(at / (uRes * .5), 0., 1.);
-  gl_PointSize = min(d.size * mix(1., zoom, .7), 22.) * uDpr;
+  gl_PointSize = min(d.size * uDotSize * mix(1., zoom, .7), 22.) * uDpr;
 
   // Nothing shows outside the area until the dolphins dissolve.
   float side = abs(at.x - uArea.x) - uArea.z, top = at.y - uArea.y - uArea.w;

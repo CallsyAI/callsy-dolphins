@@ -23,6 +23,14 @@ describe("Scene", () => {
     expect(countJumping(scene)).toBe(1)
   })
 
+  it.each([[0, 0], [.1, 1]])("throws %s of the water up", (splash, count) => {
+    const scene = getScene()
+    scene.splash = splash
+    scene.addSplash("column", {x: 0, speed: 1.3, scale: 90})
+    // The last of the four numbers is the age of the splash.
+    expect(scene.splashes.filter((value, i) => i % 4 === 3 && value >= 0)).toHaveLength(count)
+  })
+
   it("starts fresh after it is cleared", () => {
     const scene = getScene()
     scene.leave()

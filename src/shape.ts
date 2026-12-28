@@ -12,10 +12,8 @@ export const SEGMENTS = 16
 /** Length of a real dolphin in meters. */
 export const METERS = 2.6
 
+// Dots of one dolphin and of one splash.
 const SKIN = 2550, FINS = 750, DROPS = 225
-
-/** How many dots there are in total. */
-export const DOTS = DOLPHINS * (SKIN + FINS) + SPLASHES * DROPS
 
 /** How many numbers describe one dot. */
 export const DOT_SIZE = 12
@@ -64,15 +62,15 @@ const total = weights.reduce((sum, weight) => sum + weight, 0)
 export const WEIGHTS = weights.map((weight) => weight / total)
 
 /** Spreads dots evenly over the skin. */
-const buildSkin = () => {
+const buildSkin = (count: number) => {
   const cuts = [0]
   for (let i = 1; i <= 500; i++) {
     const [top, bottom, wide] = outlineAt(i / 500)
     cuts.push(cuts[i - 1] + top + bottom + 2 * wide)
   }
-  return Array.from({length: SKIN}, (_, i) => {
+  return Array.from({length: count}, (_, i) => {
     // Even steps along the skin look cleaner than random ones.
-    const goal = (i + Math.random()) / SKIN * cuts[500]
+    const goal = (i + Math.random()) / count * cuts[500]
     let low = 0
     while (low < 499 && cuts[low + 1] < goal) low++
     const u = (low + (goal - cuts[low]) / (cuts[low + 1] - cuts[low])) / 500
@@ -84,30 +82,22 @@ const buildSkin = () => {
 }
 
 /** Spreads dots over the fins, the tail and the flippers. */
-const buildFins = () => Array.from({length: FINS}, () => {
+const buildFins = (count: number) => Array.from({length: count}, () => {
   const [along, up, side, part] = finAt(Math.random(), Math.random(), Math.random())
   return [along, up, side, .03, part, 0, 1]
 })
 
-/** Builds the dots of every dolphin and every splash. */
-const buildDots = () => {
-  const data = new Float32Array(DOTS * DOT_SIZE)
+/** Builds the dots of every dolphin and every splash. An amount of 1 gives about 20,000 dots. */
+export const buildDots = (amount: number) => {
+  const body = [...buildSkin(Math.round(SKIN * amount)), ...buildFins(Math.round(FINS * amount))], drops = SPLASHES * Math.round(DROPS * amount)
+  const data = new Float32Array((DOLPHINS * body.length + drops) * DOT_SIZE)
   let at = 0
   // The slot tells which dolphin or which splash the dot belongs to.
   const add = ([along, up, side, shade, part, skinUp, skinSide]: number[], slot: number) => {
     data.set([along, up, side, shade, part, slot, skinUp, skinSide, Math.random(), Math.random(), Math.random(), Math.random()], at)
     at += DOT_SIZE
   }
-  const body = [...buildSkin(), ...buildFins()]
   for (let slot = 0; slot < DOLPHINS; slot++) body.forEach((dot) => add(dot, slot))
-  for (let i = 0; i < SPLASHES * DROPS; i++) add([0, 0, 0, 0, 3, 0, 0], i % SPLASHES)
+  for (let i = 0; i < drops; i++) add([0, 0, 0, 0, 3, 0, 0], i % SPLASHES)
   return data
 }
-
-let dots: Float32Array<ArrayBuffer> | undefined
-
-/**
- * Gives the dots of every dolphin and every splash.
- * They are built once, on the first call.
- */
-export const getDots = () => dots ??= buildDots()
