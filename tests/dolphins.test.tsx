@@ -42,6 +42,37 @@ describe("Dolphins", () => {
   })
 })
 
+describe("Dolphins with a graphics card", () => {
+  // Answers every call, so the animation runs without a real graphics card.
+  const fakeCard = (canvas: HTMLCanvasElement) => new Proxy({}, {get: (_, name) => name === "canvas" ? canvas : () => name === "isContextLost" || null})
+  const fakePen = {fillRect: () => {}, getImageData: () => ({data: [0, 0, 0, 255]})}
+
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement, kind: string) {
+      return (kind === "2d" ? fakePen : fakeCard(this)) as never
+    })
+  })
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it("lets the smoke finish when it is removed", () => {
+    const dolphins = new Dolphins(getOptions())
+    dolphins.dissolve()
+    vi.advanceTimersByTime(300)
+    dolphins.destroy()
+    expect(document.querySelectorAll("main canvas")).toHaveLength(0)
+    expect(document.querySelectorAll("body > canvas")).toHaveLength(1)
+    vi.advanceTimersByTime(3500)
+    expect(document.querySelectorAll("canvas")).toHaveLength(0)
+  })
+
+  it("goes away at once without smoke", () => {
+    const dolphins = new Dolphins(getOptions())
+    vi.advanceTimersByTime(300)
+    dolphins.destroy()
+    expect(document.querySelectorAll("canvas")).toHaveLength(0)
+  })
+})
+
 describe("Dolphins for React", () => {
   it("dissolves, comes back and cleans up", () => {
     const root = createRoot(document.body), anchor = createRef<HTMLFormElement>(), onDissolve = vi.fn()

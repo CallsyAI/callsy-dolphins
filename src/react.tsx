@@ -1,6 +1,6 @@
 "use client"
 
-import {useEffect, useRef, type CSSProperties, type RefObject} from "react"
+import {useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject} from "react"
 import {Dolphins as DolphinsAnimation} from "./dolphins.js"
 import type {DolphinsSettings} from "./types.js"
 
@@ -19,10 +19,14 @@ export interface DolphinsProps extends Partial<DolphinsSettings> {
 
 const COVER: CSSProperties = {position: "absolute", inset: 0, pointerEvents: "none"}
 
+// React 18 warns about layout effects on a server.
+const useUnmountEffect = typeof document === "undefined" ? useEffect : useLayoutEffect
+
 /**
  * Dolphins made of dots that jump out of an element and dive back in.
  * It covers the nearest parent that has a CSS position, and the smoke can drift over all of that parent.
  * It never catches a click.
+ * Smoke that still drifts stays on the page when the component goes away.
  */
 export const Dolphins = ({
   anchor, isDissolving = false, onDissolve, className,
@@ -41,7 +45,8 @@ export const Dolphins = ({
     else animation.current = new DolphinsAnimation({...settings, container: container.current, anchor: anchor.current, onJump: (name) => callbacks.current.onJump?.(name)})
   })
 
-  useEffect(() => () => {
+  // This runs while the canvas is still on the page, so its place is known.
+  useUnmountEffect(() => () => {
     animation.current?.destroy()
     animation.current = null
   }, [])

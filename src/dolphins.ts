@@ -55,6 +55,7 @@ export class Dolphins {
     this.#start()
   })
   #isInView = true
+  #isDestroyed = false
   #anchor: HTMLElement
   #settings: DolphinsSettings
   // Seconds since the dolphins started to dissolve, or 0.
@@ -138,14 +139,34 @@ export class Dolphins {
     this.#start()
   }
 
-  /** Stops the animation and removes the canvas. */
+  /**
+   * Stops the animation and removes the canvas.
+   * Smoke that still drifts stays on the page until it is gone.
+   */
   destroy() {
+    this.#isDestroyed = true
     clearTimeout(this.#timer)
-    cancelAnimationFrame(this.#frameId)
     this.#listeners.abort()
     this.#sizes.disconnect()
     this.#theme.disconnect()
     this.#sight.disconnect()
+    if (this.#gone && this.#frameId) return this.#float()
+    cancelAnimationFrame(this.#frameId)
+    this.#remove()
+  }
+
+  /** Moves the canvas out of the container, to the same place on the screen. */
+  #float() {
+    const {left, top, width, height} = this.#canvas.getBoundingClientRect(), {style} = this.#canvas, goal = style.opacity
+    // The move ends the change of the opacity, so it goes on from where it was.
+    Object.assign(style, {position: "fixed", inset: "auto", left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, opacity: getComputedStyle(this.#canvas).opacity})
+    document.body.append(this.#canvas)
+    this.#canvas.getBoundingClientRect()
+    style.opacity = goal
+  }
+
+  /** Removes the canvas and gives the graphics card back. */
+  #remove() {
     this.#painter?.destroy()
     this.#canvas.remove()
   }
@@ -248,7 +269,7 @@ export class Dolphins {
     }
     if (this.#gone > GONE_END || !this.#isInView) {
       this.#frameId = 0
-      return this.#painter!.clear()
+      return this.#isDestroyed ? this.#remove() : this.#painter!.clear()
     }
     this.#draw()
     this.#frameId = requestAnimationFrame(this.#frame)
