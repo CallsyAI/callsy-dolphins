@@ -10,10 +10,10 @@ export {JUMP_NAMES, type DolphinsSettings, type JumpName} from "./types.js"
 export interface DolphinsProps extends Partial<DolphinsSettings> {
   /** The element the dolphins jump out of. Its top edge is the water. */
   anchor: RefObject<HTMLElement | null>
-  /** Explodes the dolphins when it turns true, and brings them back when it turns false. */
-  isExploding?: boolean
-  /** Runs when the dots start to fly out. This is the moment to change the page. */
-  onBurst?: () => void
+  /** Turns the dolphins into smoke when it turns true, and brings them back when it turns false. */
+  isDissolving?: boolean
+  /** Runs when the smoke starts to rise. This is the moment to change the page. */
+  onDissolve?: () => void
   className?: string
 }
 
@@ -21,20 +21,20 @@ const COVER: CSSProperties = {position: "absolute", inset: 0, pointerEvents: "no
 
 /**
  * Dolphins made of dots that jump out of an element and dive back in.
- * It covers the nearest parent that has a CSS position, and the explosion fills that parent.
+ * It covers the nearest parent that has a CSS position, and the smoke can drift over all of that parent.
  * It never catches a click.
  */
 export const Dolphins = ({
-  anchor, isExploding = false, onBurst, className,
+  anchor, isDissolving = false, onDissolve, className,
   jump, maxWidth, maxHeight, align, size, height, distance, splash, speed, fade, color, onJump,
 }: DolphinsProps) => {
   const container = useRef<HTMLDivElement>(null)
   const animation = useRef<DolphinsAnimation>(null)
-  const callbacks = useRef({onBurst: onBurst, onJump: onJump})
+  const callbacks = useRef({onDissolve: onDissolve, onJump: onJump})
 
   // The anchor can be a new element after any render, for example after the user comes back to a page.
   useEffect(() => {
-    callbacks.current = {onBurst: onBurst, onJump: onJump}
+    callbacks.current = {onDissolve: onDissolve, onJump: onJump}
     if (!container.current || !anchor.current) return
     const settings = {jump: jump, maxWidth: maxWidth, maxHeight: maxHeight, align: align, size: size, height: height, distance: distance, splash: splash, speed: speed, fade: fade, color: color}
     if (animation.current) animation.current.set({...settings, anchor: anchor.current})
@@ -47,10 +47,10 @@ export const Dolphins = ({
   }, [])
 
   useEffect(() => {
-    if (!isExploding) return
-    animation.current?.explode(() => callbacks.current.onBurst?.())
+    if (!isDissolving) return
+    animation.current?.dissolve(() => callbacks.current.onDissolve?.())
     return () => animation.current?.reset()
-  }, [isExploding])
+  }, [isDissolving])
 
   return <div ref={container} aria-hidden="true" className={className} style={COVER}/>
 }

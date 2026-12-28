@@ -1,7 +1,4 @@
-import {DOLPHINS, SEGMENTS, SPLASHES} from "./shape.js"
-
-/** Seconds that the dots pull together before they explode. */
-export const PULL = .28
+import {DOLPHINS, METERS, SEGMENTS, SPLASHES} from "./shape.js"
 
 /** Places every dot of the dolphins and of the water. */
 export const VERTEX_SHADER = `#version 300 es
@@ -10,14 +7,16 @@ layout(location=0) in vec4 aBody; // Along from nose to tail, up, side. Shade fr
 layout(location=1) in vec4 aKind; // Part: 0 body, 1 fin, 2 flipper, 3 water. Slot. Direction of the skin: up, side.
 layout(location=2) in vec4 aSeed; // Four random numbers.
 uniform vec2 uRes;
-uniform float uDpr, uTime, uBurst, uDark;
+uniform float uDpr, uTime, uDark;
+uniform float uGone; // Seconds since the dolphins started to dissolve, or 0.
+uniform float uFilm; // Seconds of the film in one real second.
 uniform vec3 uPointer;
 uniform vec4 uArea;      // Middle and height of the water, half width, highest place.
 uniform vec4 uMass[${DOLPHINS}];   // Center of mass, body length.
 uniform float uRoll[${DOLPHINS}];
 uniform vec2 uSpine[${DOLPHINS * (SEGMENTS + 1)}]; // Points from nose to tail for each dolphin.
 uniform vec4 uPlane[${DOLPHINS}];  // Heading in x and z, opacity, height of the water.
-uniform vec4 uMove[${DOLPHINS}];   // Velocity along the heading and up, wetness, whether it is jumping.
+uniform vec4 uMove[${DOLPHINS}];   // Velocity along the heading and up, wetness, 0 when it is not jumping and else 1 plus the seconds since the dive.
 uniform vec4 uSplash[${SPLASHES}]; // Place, age in seconds.
 uniform vec4 uThrow[${SPLASHES}];  // Pixels in a meter, speed in meters a second, kind, speed along the surface.
 uniform vec4 uFlow[${SPLASHES}];   // Seconds the body needs to pass, its radius in meters, a random number.
@@ -26,13 +25,21 @@ out float vAlpha;
 const float CAMERA = 1100.;
 const float PI = 3.14159265;
 const float GRAVITY = 9.81;
-const float PULL = ${PULL.toFixed(2)};
 const float LIGHT = .6; // How much the light shapes the skin.
 const int SEGMENTS = ${SEGMENTS};
 
 struct Dot { vec3 pos; float size; float alpha; };
 
 mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+
+// Seconds since a dot let go of the dolphin. The tail goes first and the nose last.
+float freed() { return max(uGone - .8 * (1. - aBody.x) - .3 * aSeed.w, 0.); }
+
+// Slow whirls of air. Neighbours always move together, so the dots flow like smoke.
+vec2 air(vec2 p) {
+  vec4 a = vec4(p * vec2(.015, .019), p * vec2(.034, .029)) + vec4(.6, -.5, -.7, .4) * uGone + vec4(0., 1., 1.3, 2.1);
+  return vec2(sin(a.x) * cos(a.y) + .5 * sin(a.z) * cos(a.w), -cos(a.x) * sin(a.y) - .5 * cos(a.z) * sin(a.w));
+}
 
 float chance(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
 
@@ -125,7 +132,13 @@ Dot dolphin() {
   vec3 p = mass.xyz + heading * at.x + vec3(0., at.y, 0.) + (up * slice.x + side * slice.y) * mass.w;
   vec3 n = up * skin.x + side * skin.y;
 
-  float isOver = smoothstep(-1., 7., p.y - plane.w);
+  // A free dot starts where it let go. It keeps the speed of the body, and the air slows it down.
+  float free = freed(), back = free * uFilm, drift = (1. - exp(-free * 1.6)) / 1.6 * uFilm;
+  float g = GRAVITY * mass.w / ${METERS.toFixed(1)}, fall = max(back - (move.w - 1.), 0.);
+  p += heading * move.x * (drift - back);
+  p.y += (move.y + g * fall) * drift - move.y * back - .5 * g * fall * fall;
+
+  float isOver = smoothstep(-1., mix(7., 41., smoothstep(0., .6, uGone)), p.y - plane.w);
   float light = dot(n, normalize(vec3(-.3, .8, .52)));
   float shine = pow(max(light, 0.), 14.) * .55 * move.z;
   float near = 1.;
@@ -152,7 +165,7 @@ Dot dolphin() {
     vec3 v = heading * move.x + vec3(0., move.y, 0.);
     p += -v * age * age * 1.5 + ((aSeed.xzw - .5) * 1.5 * age) * scale;
     p.y -= .5 * GRAVITY * age * age * .35 * scale;
-    alpha = move.z * (1. - age * 2.) * step(plane.w, p.y) * isOver * .6;
+    alpha = move.z * (1. - age * 2.) * step(plane.w, p.y) * isOver * .6 * (1. - smoothstep(0., .6, uGone));
     size = mix(.9, 1.9, aSeed.z * aSeed.z);
   }
   return Dot(p, size, alpha);
@@ -163,17 +176,13 @@ void main() {
   if (aKind.x < 2.5) d = dolphin();
   else d = water();
 
-  // Everything pulls in, then explodes past the camera.
-  if (uBurst > 0.) {
-    vec3 origin = vec3(uArea.x, uArea.y - 30., -120.);
-    float pull = smoothstep(0., PULL, uBurst) * (1. - smoothstep(PULL, PULL + .08, uBurst));
-    float q = max(uBurst - PULL, 0.) / 1.25;
-    vec3 away = d.pos - origin;
-    d.pos = origin + away * (1. - .3 * pull);
-    d.pos += normalize(away + (aSeed.xyz - .5) * 300.) * q * (1. + q) * (420. + aSeed.w * 900.);
-    d.pos.z += q * q * (300. + 1900. * aSeed.z * aSeed.z);
-    d.alpha = max(d.alpha, .3 * smoothstep(0., .1, q)) * (1. - smoothstep(.45, 1., q));
-    d.size = max(d.size, 1.8);
+  // Free dots rise and flow with the air until they are gone.
+  if (uGone > 0.) {
+    float age = aKind.x < 2.5 ? freed() : uGone, go = age * age / (age + .55);
+    for (int i = 0; i < 6; i++) d.pos.xy += (air(d.pos.xy) * 60. + vec2(0., 38. + 40. * aSeed.z)) * go / 6.;
+    d.pos += (aSeed.xyy - .5) * vec3(26., 26., 110.) * go;
+    d.alpha *= 1. - smoothstep(0., 1.75, age);
+    d.size *= 1. + .7 * smoothstep(0., 1.4, age);
   }
 
   float depth = CAMERA - d.pos.z;
@@ -190,10 +199,10 @@ void main() {
   gl_Position = vec4(at / (uRes * .5), 0., 1.);
   gl_PointSize = min(d.size * mix(1., zoom, .7), 22.) * uDpr;
 
-  // Nothing shows outside the area until everything explodes.
+  // Nothing shows outside the area until the dolphins dissolve.
   float side = abs(at.x - uArea.x) - uArea.z, top = at.y - uArea.y - uArea.w;
   float inside = (1. - smoothstep(-14., -2., side)) * (1. - smoothstep(-14., -2., top));
-  vAlpha = d.alpha * mix(inside, 1., smoothstep(0., PULL, uBurst));
+  vAlpha = d.alpha * mix(inside, 1., smoothstep(0., .3, uGone));
 }
 `
 
@@ -202,11 +211,10 @@ export const FRAGMENT_SHADER = `#version 300 es
 precision mediump float;
 in float vAlpha;
 uniform vec3 uInk;
-uniform float uOpacity;
 out vec4 color;
 void main() {
   float edge = length(gl_PointCoord - .5);
-  float a = smoothstep(.5, .32, edge) * vAlpha * uOpacity;
+  float a = smoothstep(.5, .32, edge) * vAlpha;
   color = vec4(uInk * a, a);
 }
 `

@@ -54,6 +54,7 @@ export class Scene {
   splash = 0
   area: Area = {x: 0, y: 0, half: 0, high: 0}
   #jumpers: (Jumper | null)[] = Array(DOLPHINS).fill(null)
+  #isLeaving = false
   #splashSlot = 0
   #way = -1
 
@@ -77,6 +78,12 @@ export class Scene {
     return true
   }
 
+  /** Keeps only the dolphins that are already out of the water. They stay after their jump, until the scene is cleared. */
+  leave() {
+    this.#isLeaving = true
+    this.#jumpers = this.#jumpers.map((jumper) => jumper && (jumper.t > 0 || jumper.last && jumper.last.nose > 0) ? jumper : null)
+  }
+
   /** Moves everything ahead. */
   step(seconds: number) {
     this.time += seconds
@@ -87,7 +94,7 @@ export class Scene {
       if (!jumper) return this.move.set([0, 0, 0, 0], slot * 4)
       jumper.t += seconds
       this.#swim(jumper, slot)
-      if (jumper.t > jumper.jump.end) this.#jumpers[slot] = null
+      if (jumper.t > jumper.jump.end && !this.#isLeaving) this.#jumpers[slot] = null
     })
   }
 
@@ -99,6 +106,7 @@ export class Scene {
 
   /** Removes every dolphin and every splash. */
   clear() {
+    this.#isLeaving = false
     this.#jumpers.fill(null)
     this.splashes.fill(-1)
   }
@@ -123,7 +131,7 @@ export class Scene {
     this.roll[slot] = now.roll
     this.spine.set(spine.flat(), slot * (SEGMENTS + 1) * 2)
     this.plane.set([Math.cos(yaw) * way, Math.sin(yaw), jump.alpha, this.area.y], slot * 4)
-    this.move.set([now.vx, now.vy, now.wet, 1], slot * 4)
+    this.move.set([now.vx, now.vy, now.wet, 1 + Math.max(jumper.t - jump.air, 0)], slot * 4)
 
     const [noseAhead, noseUp] = spine[0], [tailAhead, tailUp] = spine[SEGMENTS]
     const nose = now.y + noseUp, tail = now.y + tailUp

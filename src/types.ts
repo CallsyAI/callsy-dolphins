@@ -24,7 +24,7 @@ export interface DolphinsSettings {
   splash: number
   /** Speed of the film. 1 is slow motion at half of the real speed. Default: 0.35. */
   speed: number
-  /** How much the dolphins fade into the page, from 0 to 1. The explosion never fades. Default: 0.8. */
+  /** How much the dolphins fade into the page, from 0 to 1. They get a little clearer while they dissolve. Default: 0.8. */
   fade: number
   /** Any CSS color of the dots. Default: the text color of the container. */
   color: string
@@ -34,7 +34,7 @@ export interface DolphinsSettings {
 
 /** Everything you can pass when you create the dolphins. */
 export interface DolphinsOptions extends Partial<DolphinsSettings> {
-  /** The element that holds the animation. The explosion fills it. It needs a CSS position, for example `relative`. */
+  /** The element that holds the animation. The smoke can drift over all of it. It needs a CSS position, for example `relative`. */
   container: HTMLElement
   /** The element the dolphins jump out of. Its top edge is the water. */
   anchor: HTMLElement

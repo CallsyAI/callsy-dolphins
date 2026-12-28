@@ -40,6 +40,8 @@ export interface Jump {
   // Seconds when the jump starts and ends. The dolphin leaves the water at 0.
   start: number
   end: number
+  // Seconds in the air.
+  air: number
   at: (t: number) => Pose
 }
 
@@ -110,7 +112,7 @@ const createJump = ({length, height, distance, x, z, way, yaw = .2, delay = 0, s
 
   const phase = some(0, 6.28)
   return {
-    length: length, way: way, yaw: yaw, splash: splash, alpha: alpha, scale: scale, speed: speed,
+    length: length, way: way, yaw: yaw, splash: splash, alpha: alpha, scale: scale, speed: speed, air: air,
     start: -(MASS * length + 24) / speed - delay, end: air + ((1 - MASS) * length + 40) / speed,
     at: (t: number) => {
       const middle = lengthAt(t), [ahead0, up0] = pointAt(middle), held = clamp(t / air)

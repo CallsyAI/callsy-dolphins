@@ -112,8 +112,9 @@ const send = (words: string) => {
   text.value = ""
   $<HTMLButtonElement>("send").disabled = true
   if (isChat()) return say(words)
-  dolphins.explode(() => {
-    moveBar(() => document.body.classList.add("chat"))
+  document.body.classList.add("leaving")
+  dolphins.dissolve(() => {
+    moveBar(() => document.body.classList.replace("leaving", "chat"))
     say(words)
   })
 }
@@ -124,7 +125,7 @@ const openHome = () => {
   $("talk").textContent = ""
   // The dolphins find the bar before it starts to slide.
   moveBar(() => {
-    document.body.classList.remove("chat")
+    document.body.classList.remove("chat", "leaving")
     dolphins.reset()
   })
   if (matchMedia("(hover: hover)").matches) text.focus({preventScroll: true})

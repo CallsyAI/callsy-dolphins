@@ -1,15 +1,17 @@
 import {some} from "./maths.js"
 import {Painter} from "./painter.js"
 import {Scene} from "./scene.js"
-import {PULL} from "./shaders.js"
 import {JUMP_NAMES, type DolphinsOptions, type DolphinsSettings, type JumpName} from "./types.js"
 
 // Real seconds go twice as slow on the film.
 const SLOW = .5
 // Seconds until the first jump. The page gets a moment to settle.
 const FIRST_WAIT = .9
-// Seconds until the last dot of the explosion is gone.
-const BURST_END = 1.6
+// Seconds from the start of the smoke until the page can change, and until the last dot is gone.
+const CHANGE = .4
+const GONE_END = 2.9
+// Lowest opacity of the smoke. A very faint dolphin would leave nothing to see.
+const SMOKE = .4
 
 const DEFAULTS: DolphinsSettings = {
   jump: "skips", maxWidth: Infinity, maxHeight: Infinity, align: "center",
@@ -33,7 +35,7 @@ const readColor = (element: Element) => {
 
 /**
  * Dolphins made of dots that jump out of an element and dive back in.
- * They stay inside the area over that element until they explode.
+ * They stay inside the area over that element until they dissolve.
  * A still picture shows when the system asks for less motion.
  * Nothing shows when the browser has no WebGL2.
  */
@@ -49,8 +51,8 @@ export class Dolphins {
   readonly #theme = new MutationObserver(() => this.#apply())
   #anchor: HTMLElement
   #settings: DolphinsSettings
-  // Seconds since the explosion started, or 0.
-  #burst = 0
+  // Seconds since the dolphins started to dissolve, or 0.
+  #gone = 0
   // Seconds until the next jump.
   #wait = FIRST_WAIT
   // Jumps that are left in this round of the mix.
@@ -70,7 +72,7 @@ export class Dolphins {
     this.#anchor = anchor
     this.#settings = fillSettings(settings)
     this.#canvas.setAttribute("aria-hidden", "true")
-    Object.assign(this.#canvas.style, {position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none", transition: "opacity .4s"})
+    Object.assign(this.#canvas.style, {position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none", transition: "opacity .8s ease-in-out"})
     container.prepend(this.#canvas)
     const gl = this.#canvas.getContext("webgl2", {antialias: false})
     if (!gl) return
@@ -95,33 +97,34 @@ export class Dolphins {
     this.#sizes.observe(anchor)
     this.#anchor = anchor
     this.#apply()
-    if (jump !== old.jump && jump !== "mix" && !this.#isCalm && !this.#burst) this.#launch(jump)
+    if (jump !== old.jump && jump !== "mix" && !this.#isCalm && !this.#gone) this.#launch(jump)
   }
 
   /** Throws up one small drop. The place is counted in pixels from the left side of the anchor. */
   drip(x: number) {
-    if (this.#isCalm || this.#burst) return
+    if (this.#isCalm || this.#gone) return
     this.#scene.addSplash("column", {x: this.#left + x, speed: 1.3, scale: 90})
   }
 
   /**
-   * Pulls everything together and explodes it over the whole container.
-   * The callback runs when the dots start to fly out. This is the moment to change the page.
+   * Turns the dolphins into smoke while they swim on.
+   * The callback runs when the smoke starts to rise. This is the moment to change the page.
    * The animation stops when the last dot is gone.
    */
-  explode(onBurst: () => void = () => {}) {
+  dissolve(onDissolve: () => void = () => {}) {
     const isSeen = this.#painter && !this.#isCalm
-    this.#burst = .001
+    this.#gone = .001
     this.#isOver = false
-    this.#canvas.style.opacity = isSeen ? "1" : "0"
+    this.#scene.leave()
+    this.#canvas.style.opacity = isSeen ? String(Math.max(SMOKE, 1 - this.#settings.fade)) : "0"
     clearTimeout(this.#timer)
-    this.#timer = setTimeout(onBurst, isSeen ? PULL * 1000 : 0)
+    this.#timer = setTimeout(onDissolve, isSeen ? CHANGE * 1000 : 0)
   }
 
-  /** Brings the dolphins back after an explosion. */
+  /** Brings the dolphins back after they dissolved. */
   reset() {
     clearTimeout(this.#timer)
-    this.#burst = 0
+    this.#gone = 0
     this.#wait = FIRST_WAIT
     this.#scene.clear()
     if (!this.#painter) return
@@ -150,7 +153,7 @@ export class Dolphins {
 
     addEventListener("pointermove", ({clientX, clientY}) => {
       const box = this.#canvas.getBoundingClientRect(), x = clientX - box.left - box.width / 2, y = box.height / 2 - (clientY - box.top)
-      this.#isOver = !this.#burst && Math.abs(x) < box.width / 2 && Math.abs(y) < box.height / 2
+      this.#isOver = !this.#gone && Math.abs(x) < box.width / 2 && Math.abs(y) < box.height / 2
       if (this.#isOver) this.#pointer.splice(0, 2, x, y)
     }, {signal: signal, passive: true})
     // The pointer left the page, or the finger went up.
@@ -169,19 +172,19 @@ export class Dolphins {
     const {splash, fade, color, jump} = this.#settings
     this.#scene.splash = splash
     this.#canvas.style.color = color
-    if (!this.#burst) this.#canvas.style.opacity = String(1 - fade)
+    if (!this.#gone) this.#canvas.style.opacity = String(1 - fade)
     this.#painter!.setInk(readColor(this.#canvas))
     this.#measure()
-    if (this.#isCalm && !this.#burst) this.#scene.freeze(jump === "mix" ? "leap" : jump, this.#settings)
+    if (this.#isCalm && !this.#gone) this.#scene.freeze(jump === "mix" ? "leap" : jump, this.#settings)
     this.#draw()
   }
 
-  /** Finds the area of the jumps on the page. It stays the same during the explosion. */
+  /** Finds the area of the jumps on the page. It stays the same while the dolphins dissolve. */
   #measure() {
     const {maxWidth, maxHeight, align} = this.#settings
     const box = this.#container.getBoundingClientRect(), edge = this.#anchor.getBoundingClientRect()
     this.#painter!.resize(box.width, box.height)
-    if (this.#burst) return
+    if (this.#gone) return
     const half = Math.min(edge.width, maxWidth) / 2, top = edge.top - box.top
     const middle = {left: edge.left + half, center: edge.left + edge.width / 2, right: edge.right - half}[align]
     this.#left = edge.left - box.left - box.width / 2
@@ -208,7 +211,7 @@ export class Dolphins {
 
   /** Draws one picture. */
   #draw() {
-    this.#painter!.draw(this.#scene, this.#burst, this.#pointer)
+    this.#painter!.draw(this.#scene, {gone: this.#gone, film: SLOW * this.#settings.speed, pointer: this.#pointer})
   }
 
   /** Starts the animation, if it is not running yet. */
@@ -223,11 +226,10 @@ export class Dolphins {
     const seconds = Math.min((now - this.#lastFrame) / 1000, .05), scene = this.#scene
     this.#lastFrame = now
     this.#pointer[2] += (Number(this.#isOver) - this.#pointer[2]) * Math.min(seconds * 6, 1)
-    if (this.#burst) {
-      // The dolphins freeze in the air when everything pulls in.
-      this.#burst += seconds
+    scene.step(seconds * SLOW * this.#settings.speed)
+    if (this.#gone) {
+      this.#gone += seconds
     } else {
-      scene.step(seconds * SLOW * this.#settings.speed)
       if (scene.isEmpty) this.#wait -= seconds
       if (this.#wait < 0) {
         // The anchor may have moved since the last jump.
@@ -236,7 +238,7 @@ export class Dolphins {
         this.#wait = some(.35, .9)
       }
     }
-    if (this.#burst > BURST_END) {
+    if (this.#gone > GONE_END) {
       this.#frameId = 0
       return this.#painter!.clear()
     }
