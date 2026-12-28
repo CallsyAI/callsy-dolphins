@@ -1,11 +1,13 @@
 import type {Scene} from "./scene.js"
-import {DOT_SIZE, DOTS, getDots} from "./shape.js"
+import {buildDots, DOT_SIZE} from "./shape.js"
 import {FRAGMENT_SHADER, VERTEX_SHADER} from "./shaders.js"
 
 /** Draws the scene on a canvas with the graphics card. */
 export class Painter {
   readonly #gl: WebGL2RenderingContext
   #places: Record<string, WebGLUniformLocation | null> = {}
+  #amount = 0
+  #count = 0
 
   constructor(gl: WebGL2RenderingContext) {
     this.#gl = gl
@@ -13,8 +15,8 @@ export class Painter {
   }
 
   /**
-   * Sends the shaders and the dots to the graphics card.
-   * Call it again after the browser took the graphics card away and gave it back.
+   * Sends the shaders to the graphics card.
+   * Call it again after the browser took the graphics card away and gave it back. The dots have to be set again too.
    */
   setup() {
     const gl = this.#gl, program = gl.createProgram()
@@ -36,7 +38,7 @@ export class Painter {
       this.#places[name.replace("[0]", "")] = gl.getUniformLocation(program, name)
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, getDots(), gl.STATIC_DRAW)
+    this.#amount = 0
     for (let i = 0; i < DOT_SIZE / 4; i++) {
       gl.enableVertexAttribArray(i)
       gl.vertexAttribPointer(i, 4, gl.FLOAT, false, DOT_SIZE * 4, i * 16)
@@ -54,6 +56,16 @@ export class Painter {
     gl.viewport(0, 0, wide, tall)
     gl.uniform2f(this.#places.uRes, width, height)
     gl.uniform1f(this.#places.uDpr, sharp)
+  }
+
+  /** Sets how many dots there are. Fewer dots are bigger, so the dolphins stay whole. */
+  setDots(amount: number) {
+    if (amount === this.#amount) return
+    const gl = this.#gl, dots = buildDots(amount)
+    this.#amount = amount
+    this.#count = dots.length / DOT_SIZE
+    gl.bufferData(gl.ARRAY_BUFFER, dots, gl.STATIC_DRAW)
+    gl.uniform1f(this.#places.uDotSize, amount ** -.4)
   }
 
   /** Sets the color of the dots. Every part is between 0 and 1. */
@@ -77,6 +89,7 @@ export class Painter {
     gl.uniform1f(places.uTime, scene.time)
     gl.uniform1f(places.uGone, gone)
     gl.uniform1f(places.uFilm, film)
+    gl.uniform1f(places.uWater, scene.splash)
     gl.uniform3fv(places.uPointer, pointer)
     gl.uniform4f(places.uArea, area.x, area.y, area.half, area.high)
     gl.uniform4fv(places.uMass, scene.mass)
@@ -87,7 +100,7 @@ export class Painter {
     gl.uniform4fv(places.uSplash, scene.splashes)
     gl.uniform4fv(places.uThrow, scene.throws)
     gl.uniform4fv(places.uFlow, scene.flows)
-    gl.drawArrays(gl.POINTS, 0, DOTS)
+    gl.drawArrays(gl.POINTS, 0, this.#count)
   }
 
   /** Clears the picture. */

@@ -125,8 +125,9 @@ All options work in both versions. Only `anchor` is required, and `container` to
 **Look**
 
 - `size` - Size of the dolphins. Default: `1.3`.
-- `splash` - Strength of the splashes, from `0` to `1`. Default: `0.1`.
+- `splash` - Strength of the splashes, from `0` to `1`. `0` turns all water off. Default: `0.1`.
 - `fade` - How much the dolphins fade into the page, from `0` to `1`. They get a little clearer while they dissolve. Default: `0.8`.
+- `dots` - Amount of dots. `1` is about 20,000 dots, and `0.5` is half of them. Fewer dots are bigger, so the dolphins stay whole. Default: `1`.
 - `color` - Any CSS color. Default: the text color of the container.
 
 **Events**
@@ -173,6 +174,12 @@ In React, the smoke drifts on over the next page, even when `<Dolphins>` was on 
 input.addEventListener("input", () => dolphins.drip(12 + input.value.length * 8))
 ```
 
+**Only dolphins, no water**
+
+```js
+new Dolphins({container, anchor, splash: 0})
+```
+
 **A small dolphin in the corner of a card**
 
 ```js
@@ -182,7 +189,7 @@ new Dolphins({container: card, anchor: card.querySelector("footer"), jump: "leap
 ## Good to know
 
 - **Less motion.** A still picture shows when the system asks for reduced motion, and it goes away without the smoke. The callback still runs.
-- **Speed.** Everything is about 20,000 dots, drawn with one shader on the graphics card. It pauses while it is scrolled away, and stops completely when the smoke is gone.
+- **Speed.** Everything is about 20,000 dots, drawn with one shader on the graphics card. Use a lower `dots` for slow computers. It pauses while it is scrolled away, and stops completely when the smoke is gone.
 - **Browsers.** It works in every browser with WebGL2. Without it nothing shows, and the callback of `dissolve` still runs.
 - **Screen readers.** The canvas is hidden from them.
 - **Servers.** You can import and render it on a server. The dolphins start in the browser.

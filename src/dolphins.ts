@@ -15,7 +15,7 @@ const SMOKE = .4
 
 const DEFAULTS: DolphinsSettings = {
   jump: "skips", maxWidth: Infinity, maxHeight: Infinity, align: "center",
-  size: 1.3, height: .6, distance: 1, splash: .1, speed: .35, fade: .8,
+  size: 1.3, height: .6, distance: 1, splash: .1, speed: .35, fade: .8, dots: 1,
   color: "", onJump: () => {},
 }
 
@@ -198,10 +198,11 @@ export class Dolphins {
 
   /** Puts the settings, the size and the color of the page to use. */
   #apply() {
-    const {splash, fade, color, jump} = this.#settings
+    const {splash, fade, dots, color, jump} = this.#settings
     this.#scene.splash = splash
     this.#canvas.style.color = color
     if (!this.#gone) this.#canvas.style.opacity = String(1 - fade)
+    this.#painter!.setDots(dots)
     this.#painter!.setInk(readColor(this.#canvas))
     this.#measure()
     if (this.#isCalm && !this.#gone) this.#scene.freeze(jump === "mix" ? "leap" : jump, this.#settings)
