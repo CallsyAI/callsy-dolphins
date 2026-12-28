@@ -9,7 +9,7 @@ Real physics. No dependencies. 11 kB.
 [![npm](https://img.shields.io/npm/v/@callsy/dolphins?color=black&label=npm)](https://www.npmjs.com/package/@callsy/dolphins)
 [![CI](https://github.com/CallsyAI/callsy-dolphins/actions/workflows/ci.yml/badge.svg)](https://github.com/CallsyAI/callsy-dolphins/actions/workflows/ci.yml)
 [![types](https://img.shields.io/npm/types/@callsy/dolphins?color=black)](https://www.npmjs.com/package/@callsy/dolphins)
-[![license](https://img.shields.io/npm/l/@callsy/dolphins?color=black)](LICENSE)
+[![license](https://img.shields.io/github/license/CallsyAI/callsy-dolphins?color=black)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/hero-dark.webp">
