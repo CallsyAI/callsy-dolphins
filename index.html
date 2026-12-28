@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dolphin home screen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<aside aria-hidden="true"><b>Workspace</b></aside>
+
+<main id="main">
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <header>
+    <fieldset id="scenes" aria-label="Jump"></fieldset>
+    <div><button id="toggle" type="button" aria-controls="tune"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg>Tune</button><button id="fresh" type="button"><svg viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M18.4 2.6a2 2 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>New chat</button></div>
+  </header>
+
+  <section id="tune" aria-label="Tune the jump">
+    <div id="sliders"></div>
+    <button id="copy" type="button">Copy settings</button>
+    <button id="defaults" type="button">Reset</button>
+  </section>
+
+  <div id="col">
+    <div id="hello"><h1 id="title">Good evening</h1></div>
+    <div id="talk" aria-live="polite"></div>
+    <div id="ideas"></div>
+    <form id="form">
+      <textarea id="text" rows="1" aria-label="Message" placeholder="Ask anything about your workspace..."></textarea>
+      <div><small id="hint">Type, then press Enter</small><button id="send" aria-label="Send message" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+    </form>
+    <div id="space"></div>
+  </div>
+</main>
+
+<script src="shaders.js"></script>
+<script src="dolphins.js"></script>
+</body>
+</html>

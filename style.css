@@ -1,0 +1,64 @@
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#0a0a0a,#fafafa);--soft:light-dark(#6b6b6b,#a1a1a1);--line:light-dark(#e2e2e2,#2b2b2b);--side:light-dark(#fafafa,#141414);--hover:light-dark(#f1f1f1,#232323)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,sans-serif;overflow:hidden}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+aside{width:228px;flex:none;padding:14px 10px;background:var(--side);border-right:1px solid var(--line)}
+aside b{display:block;padding:8px 10px 18px;font-weight:600}
+aside span{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;color:var(--soft)}
+aside span:first-of-type{background:var(--hover);color:var(--ink);font-weight:500}
+
+main{position:relative;flex:1;display:flex;flex-direction:column;padding:12px 16px 16px;overflow:hidden;touch-action:pan-y}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--ink);transition:opacity .4s}
+header{position:relative;display:flex;gap:8px;justify-content:space-between}
+header button{flex:none}
+header div{display:flex;flex:none;gap:2px}
+fieldset{display:flex;overflow-x:auto;scrollbar-width:none;margin:0;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+fieldset label{position:relative;flex:none;cursor:pointer}
+fieldset input{position:absolute;inset:0;opacity:0;cursor:pointer}
+fieldset span{display:grid;place-items:center;height:36px;padding:0 13px;border-radius:9px;color:var(--soft);font-size:14px;font-weight:500;white-space:nowrap}
+fieldset input:checked+span{background:var(--ink);color:var(--bg)}
+fieldset input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+#fresh,#toggle{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:500}
+#fresh:hover,#toggle:hover{background:var(--hover)}
+
+#col{position:relative;flex:1;display:flex;flex-direction:column;width:100%;max-width:768px;margin:0 auto;min-height:0}
+#hello{flex:1.05;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px}
+h1{margin:0;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-.025em;text-align:center}
+#ideas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding-bottom:12px}
+#ideas button{min-height:38px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}
+#ideas button:hover{background:var(--hover)}
+form{position:relative;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 1px 2px #0001}
+form:focus-within{border-color:var(--soft)}
+textarea{display:block;width:100%;height:44px;padding:6px;border:0;outline:0;resize:none;background:none;font-size:16px}
+textarea:focus-visible{outline:0}
+textarea::placeholder{color:var(--soft)}
+form div{display:flex;justify-content:space-between;align-items:center}
+form small{padding-left:6px;font-size:13px;color:var(--soft)}
+form button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg)}
+form button:disabled{opacity:.3;cursor:default}
+#space{flex:1}
+#talk{display:none;flex:1;padding:28px 4px;overflow-y:auto}
+#talk p{margin:0 0 22px;max-width:62ch;white-space:pre-wrap;overflow-wrap:anywhere}
+#talk p.mine{width:fit-content;max-width:80%;margin-left:auto;padding:9px 15px;border-radius:16px;background:var(--hover)}
+#talk p.wait{color:var(--soft)}
+.chat #hello,.chat #ideas,.chat #space{display:none}
+.chat #talk{display:block}
+fieldset label.on span{box-shadow:inset 0 -2px var(--ink)}
+#tune{position:absolute;z-index:2;right:16px;top:66px;width:198px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font-size:14px}
+#tune label{display:block;margin-bottom:8px;font-weight:500}
+#tune output{float:right;color:var(--soft);font-weight:400}
+#tune input{display:block;width:100%;height:26px;margin:0;accent-color:var(--ink);cursor:pointer}
+#tune button{width:100%;min-height:38px;border:1px solid var(--line);border-radius:10px;font-weight:500}
+#tune button+button{margin-top:8px;border-color:transparent;color:var(--soft)}
+#tune button:hover{background:var(--hover)}
+#tune[hidden],.chat #tune,.chat #toggle{display:none}
+@media(max-width:860px){aside{display:none}h1{font-size:32px}}
+@media(max-width:480px){#fresh,#toggle{padding:0 6px}fieldset span{padding:0 10px}#ideas button:nth-child(n+3){display:none}}
+@media(max-height:560px){#ideas{display:none}}

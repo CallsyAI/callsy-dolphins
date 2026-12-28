@@ -1,0 +1,198 @@
+// Places every dot of the dolphins and of the water.
+const VERTEX_SHADER = `#version 300 es
+precision highp float;
+layout(location=0) in vec4 aBody; // Along from nose to tail, up, side. Shade from dark to pale.
+layout(location=1) in vec4 aKind; // Part: 0 body, 1 fin, 2 flipper, 3 water. Slot. Direction of the skin: up, side.
+layout(location=2) in vec4 aSeed; // Four random numbers.
+uniform vec2 uRes;
+uniform float uDpr, uTime, uBurst, uDark;
+uniform vec3 uPointer, uBar;
+uniform vec4 uMass[5];   // Center of mass, body length.
+uniform float uRoll[5];
+uniform float uLight;    // How much the light shapes the skin.
+uniform vec2 uSpine[85];  // Seventeen points from nose to tail for each dolphin.
+uniform vec4 uPlane[5];  // Heading in x and z, opacity, height of the water.
+uniform vec4 uMove[5];   // Velocity along the heading and up, wetness, whether it is jumping.
+uniform vec4 uSplash[16]; // Place, age in seconds.
+uniform vec4 uThrow[16];  // Pixels in a meter, speed in meters a second, kind, speed along the surface.
+uniform vec4 uFlow[16];   // Seconds the body needs to pass, its radius in meters, a random number.
+out float vAlpha;
+
+const float CAMERA = 1100.;
+const float PI = 3.14159265;
+const float GRAVITY = 9.81;
+
+struct Dot { vec3 pos; float size; float alpha; };
+
+mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+
+float chance(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
+
+// Water leaves the surface as long as the body passes through it.
+// It breaks into fingers, and every finger breaks into drops.
+// Gravity pulls the drops down. The air stops the small ones and lets the big ones fly.
+Dot water() {
+  int i = int(aKind.y);
+  vec4 e = uSplash[i], t = uThrow[i], flow = uFlow[i];
+  Dot none = Dot(vec3(uBar.xy, 0.), 1., 0.);
+  if (e.w < 0.) return none;
+  float grain = pow(aSeed.z, 3.5), extra = fract(aSeed.x * 91.7 + aSeed.y * 37.3), pick = fract(aSeed.w * 53.1 + aSeed.z * 17.9);
+  float birth, ring, out1, up, lean, a = aSeed.x * 2. * PI;
+
+  if (t.z < .5) {
+    // On the way out the body pulls up a thin skirt of water.
+    birth = flow.x * aSeed.w * .95;
+    float finger = floor(aSeed.x * 34.), reach = .35 + .65 * chance(finger + flow.z);
+    a = (finger + (extra - .5) * .8) / 34. * 2. * PI;
+    ring = flow.y * (.3 + .7 * sin(PI * min(birth / flow.x + .1, 1.)));
+    up = t.y * reach * (.15 + .75 * aSeed.y);
+    out1 = t.y * (.05 + .1 * aSeed.y);
+    lean = t.w * .3 * aSeed.y;
+  } else if (t.z < 1.5) {
+    // On the way in the body pushes a crown of water outwards.
+    birth = flow.x * .75 * pow(aSeed.w, 1.4);
+    float finger = floor(aSeed.x * 27.), reach = .4 + .6 * chance(finger + flow.z), steep = 1.02 + .32 * chance(finger * 3.1 + flow.z);
+    a = (finger + (extra - .5) * mix(1., .22, aSeed.y)) / 27. * 2. * PI;
+    ring = flow.y * (.45 + .55 * sin(PI * min(birth / flow.x + .2, 1.)));
+    float speed = t.y * reach * (.12 + .88 * pow(aSeed.y, .8)) * mix(1., .55, birth / flow.x);
+    up = speed * sin(steep);
+    out1 = speed * cos(steep);
+    lean = t.w * .1;
+  } else {
+    // The hole behind the tail closes and lifts a small, soft column.
+    birth = .1 * aSeed.w;
+    ring = flow.y * .3 * extra;
+    up = t.y * (.1 + .75 * aSeed.y * chance(floor(aSeed.x * 9.) + flow.z));
+    out1 = t.y * .09 * extra;
+    lean = t.w * .1;
+  }
+
+  float age = e.w - birth;
+  if (age < 0.) return none;
+  vec3 v = vec3(cos(a) * out1 + lean, up, sin(a) * out1), p = vec3(cos(a) * ring + t.w * birth * .12, 0., sin(a) * ring);
+  float alpha, size;
+
+  if (pick < .16 && t.z > .5) {
+    // Foam stays on the surface and spreads.
+    float open = 1. - exp(-age * 1.8);
+    p.x += cos(a) * open * t.y * (.1 + .3 * aSeed.y);
+    p.z += sin(a) * open * t.y * .2;
+    p.y = (.008 + .03 * extra) * (1. + .6 * sin(age * 7. + aSeed.y * 30.)) * exp(-age * .8);
+    alpha = .5 * exp(-age * 1.5) * smoothstep(0., .1, age);
+    size = 1.3;
+  } else {
+    float drag = mix(5., .3, sqrt(grain)), slowed = (1. - exp(-drag * age)) / drag;
+    p.xz += v.xz * slowed;
+    p.y = (v.y + GRAVITY / drag) * slowed - GRAVITY * age / drag;
+    alpha = mix(.42, .85, grain) * exp(-age * mix(1.5, .1, grain)) * step(0., p.y) * smoothstep(0., .02, age);
+    size = mix(1., 3.1, grain);
+  }
+  return Dot(e.xyz + p * t.x, size * clamp(t.x / 90., .8, 1.4), alpha);
+}
+
+Dot dolphin() {
+  int i = int(aKind.y);
+  vec4 mass = uMass[i], plane = uPlane[i], move = uMove[i];
+  if (move.w < .5) return Dot(vec3(uBar.xy, 0.) + (aSeed.xyz - .5) * vec3(uBar.z * 1.4, 20., 60.), 1.6, 0.);
+
+  float along = aBody.x;
+  vec2 slice = aBody.yz;
+
+  // Place on the spine.
+  float place = along * 16.;
+  int j = clamp(int(place), 0, 15), base = i * 17;
+  float f = place - float(j);
+  vec2 b = uSpine[base + j], c = uSpine[base + j + 1];
+  vec2 a = j > 0 ? uSpine[base + j - 1] : 2. * b - c;
+  vec2 d = j < 15 ? uSpine[base + j + 2] : 2. * c - b;
+  vec2 k1 = c - a, k2 = 2. * a - 5. * b + 4. * c - d, k3 = 3. * b - a - 3. * c + d;
+  vec2 at = .5 * (2. * b + k1 * f + k2 * f * f + k3 * f * f * f);
+  vec2 t2 = -normalize(k1 + 2. * k2 * f + 3. * k3 * f * f + vec2(.0001, 0.)), n2 = vec2(-t2.y, t2.x);
+
+  vec3 heading = vec3(plane.x, 0., plane.y), side = vec3(-plane.y, 0., plane.x);
+  vec3 up = heading * n2.x + vec3(0., n2.y, 0.);
+  mat2 roll = turn(uRoll[i]);
+  slice = roll * slice;
+  vec2 skin = roll * aKind.zw;
+  vec3 p = mass.xyz + heading * at.x + vec3(0., at.y, 0.) + (up * slice.x + side * slice.y) * mass.w;
+  vec3 n = up * skin.x + side * skin.y;
+
+  float isOver = smoothstep(-1., 7., p.y - plane.w);
+  float light = dot(n, normalize(vec3(-.3, .8, .52)));
+  float shine = pow(max(light, 0.), 14.) * .55 * move.z;
+  float near = 1.;
+  if (aKind.x < .5) near = smoothstep(-.02, .2, n.z);
+  else if (aKind.x < 1.5) { light = .35; shine = 0.; }
+  else { near = step(0., (side * slice.y).z); light = .3; shine = 0.; }
+
+  // Light plays over the wet skin.
+  float glint = sin(aBody.x * 46. - uTime * 9. + sin(aBody.y * 60. + uTime * 5.) * 1.6);
+  shine += .16 * move.z * smoothstep(.55, 1., glint) * smoothstep(.1, .8, light);
+
+  float shade = aBody.w;
+  float lit = max(light, 0.);
+  float inkTone = mix(.96, .12, shade) * mix(1., 1.14 - .5 * lit, uLight) + .14 * smoothstep(.35, .0, n.z) * step(aKind.x, .5) - shine * uLight;
+  float glowTone = mix(.27, 1., shade) * mix(1., .62 + .5 * lit, uLight) + shine * uLight;
+  float alpha = clamp(mix(inkTone, glowTone, uDark), .06, 1.) * near * isOver * plane.z;
+  float size = clamp(mass.w / 132., 1.15, 2.7);
+
+  // Water runs off the skin. The air slows it, so it trails behind the body.
+  if (aSeed.y < .05 && aKind.x < .5) {
+    float age = fract(uTime * 1.9 + aSeed.z * 9.) * .5, scale = mass.w / 2.5;
+    vec3 v = heading * move.x + vec3(0., move.y, 0.);
+    p += -v * age * age * 1.5 + ((aSeed.xzw - .5) * 1.5 * age) * scale;
+    p.y -= .5 * GRAVITY * age * age * .35 * scale;
+    alpha = move.z * (1. - age * 2.) * step(plane.w, p.y) * isOver * .6;
+    size = mix(.9, 1.9, aSeed.z * aSeed.z);
+  }
+  return Dot(p, size, alpha);
+}
+
+void main() {
+  Dot d;
+  if (aKind.x < 2.5) d = dolphin();
+  else d = water();
+
+  // Everything pulls in, then explodes past the camera.
+  if (uBurst > 0.) {
+    vec3 origin = vec3(uBar.x, uBar.y - 30., -120.);
+    float pull = smoothstep(0., .28, uBurst) * (1. - smoothstep(.28, .36, uBurst));
+    float q = max(uBurst - .28, 0.) / 1.25;
+    vec3 away = d.pos - origin;
+    d.pos = origin + away * (1. - .3 * pull);
+    d.pos += normalize(away + (aSeed.xyz - .5) * 300.) * q * (1. + q) * (420. + aSeed.w * 900.);
+    d.pos.z += q * q * (300. + 1900. * aSeed.z * aSeed.z);
+    d.alpha = max(d.alpha, .3 * smoothstep(0., .1, q)) * (1. - smoothstep(.45, 1., q));
+    d.size = max(d.size, 1.8);
+  }
+
+  float depth = CAMERA - d.pos.z;
+  if (depth < 40. || d.alpha < .004) {
+    gl_Position = vec4(2., 2., 2., 1.);
+    gl_PointSize = 0.;
+    vAlpha = 0.;
+    return;
+  }
+  float zoom = CAMERA / depth;
+  vec2 at = d.pos.xy * zoom, gap = at - uPointer.xy;
+  float push = uPointer.z * exp(-dot(gap, gap) / 7000.);
+  at += gap / (length(gap) + .01) * push * 34.;
+  gl_Position = vec4(at / (uRes * .5), 0., 1.);
+  gl_PointSize = min(d.size * mix(1., zoom, .7), 22.) * uDpr;
+  vAlpha = d.alpha;
+}
+`
+
+// Draws every dot as a small soft circle.
+const FRAGMENT_SHADER = `#version 300 es
+precision mediump float;
+in float vAlpha;
+uniform vec3 uInk;
+uniform float uOpacity;
+out vec4 color;
+void main() {
+  float edge = length(gl_PointCoord - .5);
+  float a = smoothstep(.5, .32, edge) * vAlpha * uOpacity;
+  color = vec4(uInk * a, a);
+}
+`
