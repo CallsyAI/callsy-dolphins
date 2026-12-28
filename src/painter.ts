@@ -1,9 +1,6 @@
 import type {Scene} from "./scene.js"
 import {DOT_SIZE, DOTS, getDots} from "./shape.js"
-import {FRAGMENT_SHADER, PULL, VERTEX_SHADER} from "./shaders.js"
-
-// Older copies of the same picture give each dot a tail in the explosion.
-const TAILS = 7
+import {FRAGMENT_SHADER, VERTEX_SHADER} from "./shaders.js"
 
 /** Draws the scene on a canvas with the graphics card. */
 export class Painter {
@@ -70,13 +67,16 @@ export class Painter {
 
   /**
    * Draws one picture.
-   * The burst is the seconds since the explosion started, or 0.
+   * Gone is the seconds since the dolphins started to dissolve, or 0.
+   * Film is the seconds of the film in one real second.
    * The pointer is its place and its strength from 0 to 1.
    */
-  draw(scene: Scene, burst: number, pointer: number[]) {
+  draw(scene: Scene, {gone, film, pointer}: {gone: number, film: number, pointer: number[]}) {
     const gl = this.#gl, places = this.#places, {area} = scene
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.uniform1f(places.uTime, scene.time)
+    gl.uniform1f(places.uGone, gone)
+    gl.uniform1f(places.uFilm, film)
     gl.uniform3fv(places.uPointer, pointer)
     gl.uniform4f(places.uArea, area.x, area.y, area.half, area.high)
     gl.uniform4fv(places.uMass, scene.mass)
@@ -87,12 +87,7 @@ export class Painter {
     gl.uniform4fv(places.uSplash, scene.splashes)
     gl.uniform4fv(places.uThrow, scene.throws)
     gl.uniform4fv(places.uFlow, scene.flows)
-    const tails = burst > PULL ? TAILS : 1
-    for (let i = 0; i < tails; i++) {
-      gl.uniform1f(places.uBurst, burst && Math.max(burst - i * .013, .001))
-      gl.uniform1f(places.uOpacity, (1 - i / tails) ** 1.5)
-      gl.drawArrays(gl.POINTS, 0, DOTS)
-    }
+    gl.drawArrays(gl.POINTS, 0, DOTS)
   }
 
   /** Clears the picture. */

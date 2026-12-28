@@ -2,7 +2,7 @@
 
 # 🐬 @callsy/dolphins
 
-**Particle dolphins that jump out of any element on your page, and explode when you press Enter.**
+**Particle dolphins that jump out of any element on your page, and turn into smoke when you press Enter.**
 
 Real physics. No dependencies. 11 kB.
 
@@ -13,7 +13,7 @@ Real physics. No dependencies. 11 kB.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/hero-dark.webp">
-  <img src="media/hero-light.webp" alt="Three dolphins jump out of a chat box, two more cross in the air, and everything explodes when the message is sent" width="100%">
+  <img src="media/hero-light.webp" alt="Three dolphins jump out of a chat box, two more cross in the air, and they turn into smoke when the message is sent" width="100%">
 </picture>
 
 [Install](#install) · [Quick start](#quick-start) · [Jumps](#jumps) · [Area](#area) · [Options](#options) · [Methods](#methods) · [Recipes](#recipes)
@@ -25,7 +25,7 @@ Real physics. No dependencies. 11 kB.
 - 🌊 **Real physics.** In the air only gravity moves a dolphin, so it never hovers. The body swims along one curve, so the tail goes where the head went.
 - 💦 **Real splashes.** Every drop is thrown once. After that only gravity and air move it.
 - 📐 **Stays where you put it.** Pick an element, a width and a height. The jumps fit inside, and no dot leaves the area.
-- 💥 **Explodes on command.** One call turns the dolphins into a burst over the whole page, and tells you when to show the next screen.
+- 💨 **Dissolves on command.** One call turns the dolphins into smoke while they swim on, and tells you when to show the next screen.
 - 🌗 **Light and dark.** The dots take the text color of your page, in any CSS color format.
 - ⚛️ **Works everywhere.** Plain JavaScript or a React component. Typed, and safe to render on a server.
 
@@ -68,7 +68,7 @@ export const Home = () => {
 
   return (
     <main style={{position: "relative"}}>
-      <Dolphins anchor={composer} jump="pod" maxWidth={640} isExploding={isSending}/>
+      <Dolphins anchor={composer} jump="pod" maxWidth={640} isDissolving={isSending}/>
       <form ref={composer} onSubmit={(event) => { event.preventDefault(); setIsSending(true) }}>...</form>
     </main>
   )
@@ -109,7 +109,7 @@ All options work in both versions. Only `anchor` is required, and `container` to
 
 **Place**
 
-- `container` - The element that holds the animation. The explosion fills it. It needs a CSS position. _JavaScript only._
+- `container` - The element that holds the animation. The smoke can drift over all of it. It needs a CSS position. _JavaScript only._
 - `anchor` - The element the dolphins jump out of. Its top edge is the water. In React this is a ref.
 - `maxWidth` - Widest area in pixels. Default: the width of the anchor.
 - `maxHeight` - Highest place over the anchor in pixels. Default: the top of the container.
@@ -126,14 +126,14 @@ All options work in both versions. Only `anchor` is required, and `container` to
 
 - `size` - Size of the dolphins. Default: `1.3`.
 - `splash` - Strength of the splashes, from `0` to `1`. Default: `0.1`.
-- `fade` - How much the dolphins fade into the page, from `0` to `1`. The explosion never fades. Default: `0.8`.
+- `fade` - How much the dolphins fade into the page, from `0` to `1`. They get a little clearer while they dissolve. Default: `0.8`.
 - `color` - Any CSS color. Default: the text color of the container.
 
 **Events**
 
 - `onJump(name)` - Runs when a jump starts.
-- `isExploding` - Explodes the dolphins when it turns true, and brings them back when it turns false. _React only._
-- `onBurst()` - Runs when the dots start to fly out. _React only._
+- `isDissolving` - Turns the dolphins into smoke when it turns true, and brings them back when it turns false. _React only._
+- `onDissolve()` - Runs when the smoke starts to rise. This is the moment to change the page. _React only._
 
 > [!NOTE]
 > The defaults are calm, so the dolphins stay in the background. For the look in the pictures above, use `fade: 0`, `height: 0.95`, `speed: 0.95` and `splash: 0.35`.
@@ -143,7 +143,7 @@ All options work in both versions. Only `anchor` is required, and `container` to
 ```js
 dolphins.set({jump: "duet", maxWidth: 480}) // Changes any option except the container.
 dolphins.drip(120)                          // Throws up one drop, 120 pixels from the left side of the anchor.
-dolphins.explode(() => showChat())          // Explodes. The callback is the moment to change the page.
+dolphins.dissolve(() => showChat())         // Turns into smoke. The callback is the moment to change the page.
 dolphins.reset()                            // Brings the dolphins back.
 dolphins.destroy()                          // Stops everything and removes the canvas.
 ```
@@ -152,19 +152,19 @@ The names of all jumps are exported as `JUMP_NAMES`.
 
 ## Recipes
 
-**Explode into the next page**
+**Dissolve into the next page**
 
 ```js
 form.addEventListener("submit", (event) => {
   event.preventDefault()
-  dolphins.explode(() => document.body.classList.add("chat"))
+  dolphins.dissolve(() => document.body.classList.add("chat"))
 })
 ```
 
-In React, put `<Dolphins>` in a layout that stays on the screen. The explosion then goes on over the next page, and the dolphins find the new anchor when the user comes back.
+In React, put `<Dolphins>` in a layout that stays on the screen. The smoke then drifts on over the next page, and the dolphins find the new anchor when the user comes back.
 
 ```tsx
-<Dolphins anchor={composer} isExploding={isSending} onBurst={() => navigate(`/chats/${id}`)}/>
+<Dolphins anchor={composer} isDissolving={isSending} onDissolve={() => navigate(`/chats/${id}`)}/>
 ```
 
 **A drop for every typed letter**
@@ -181,9 +181,9 @@ new Dolphins({container: card, anchor: card.querySelector("footer"), jump: "leap
 
 ## Good to know
 
-- **Less motion.** A still picture shows when the system asks for reduced motion, and the explosion is skipped. The callback still runs.
-- **Speed.** Everything is drawn with one shader on the graphics card. The animation stops completely after an explosion.
-- **Browsers.** It works in every browser with WebGL2. Without it nothing shows, and the explosion callback still runs.
+- **Less motion.** A still picture shows when the system asks for reduced motion, and it goes away without the smoke. The callback still runs.
+- **Speed.** Everything is drawn with one shader on the graphics card. The animation stops completely when the smoke is gone.
+- **Browsers.** It works in every browser with WebGL2. Without it nothing shows, and the callback of `dissolve` still runs.
 - **Screen readers.** The canvas is hidden from them.
 - **Servers.** You can import and render it on a server. The dolphins start in the browser.
 

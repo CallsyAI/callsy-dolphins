@@ -17,19 +17,19 @@ const getOptions = () => ({container: document.querySelector("main")!, anchor: d
 
 describe("Dolphins", () => {
   it("still tells when to change the page", () => {
-    const onBurst = vi.fn(), dolphins = new Dolphins(getOptions())
-    dolphins.explode(onBurst)
-    expect(onBurst).not.toHaveBeenCalled()
+    const onDissolve = vi.fn(), dolphins = new Dolphins(getOptions())
+    dolphins.dissolve(onDissolve)
+    expect(onDissolve).not.toHaveBeenCalled()
     vi.runAllTimers()
-    expect(onBurst).toHaveBeenCalledOnce()
+    expect(onDissolve).toHaveBeenCalledOnce()
   })
 
-  it("forgets the explosion after a reset", () => {
-    const onBurst = vi.fn(), dolphins = new Dolphins(getOptions())
-    dolphins.explode(onBurst)
+  it("forgets to change the page after a reset", () => {
+    const onDissolve = vi.fn(), dolphins = new Dolphins(getOptions())
+    dolphins.dissolve(onDissolve)
     dolphins.reset()
     vi.runAllTimers()
-    expect(onBurst).not.toHaveBeenCalled()
+    expect(onDissolve).not.toHaveBeenCalled()
   })
 
   it("leaves nothing behind", () => {
@@ -43,14 +43,14 @@ describe("Dolphins", () => {
 })
 
 describe("Dolphins for React", () => {
-  it("explodes, comes back and cleans up", () => {
-    const root = createRoot(document.body), anchor = createRef<HTMLFormElement>(), onBurst = vi.fn()
-    const render = (isExploding: boolean) => act(() => root.render(<main><DolphinsComponent anchor={anchor} maxWidth={400} isExploding={isExploding} onBurst={onBurst}/><form ref={anchor}/></main>))
+  it("dissolves, comes back and cleans up", () => {
+    const root = createRoot(document.body), anchor = createRef<HTMLFormElement>(), onDissolve = vi.fn()
+    const render = (isDissolving: boolean) => act(() => root.render(<main><DolphinsComponent anchor={anchor} maxWidth={400} isDissolving={isDissolving} onDissolve={onDissolve}/><form ref={anchor}/></main>))
     render(false)
     expect(document.querySelectorAll("canvas")).toHaveLength(1)
     render(true)
     vi.runAllTimers()
-    expect(onBurst).toHaveBeenCalledOnce()
+    expect(onDissolve).toHaveBeenCalledOnce()
     render(false)
     act(() => root.unmount())
     expect(document.querySelectorAll("canvas")).toHaveLength(0)
