@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 This project adheres to [semantic versioning](https://semver.org/).
 
+## 2.1.0
+
+- The dolphins and the water have a quarter of the dots, and each dot is a little bigger. A frame costs less than half on a computer without a graphics card.
+
 ## 2.0.1
 
 - The animation pauses while it is scrolled out of view.

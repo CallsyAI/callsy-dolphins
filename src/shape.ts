@@ -12,7 +12,7 @@ export const SEGMENTS = 16
 /** Length of a real dolphin in meters. */
 export const METERS = 2.6
 
-const SKIN = 10200, FINS = 3000, DROPS = 900
+const SKIN = 2550, FINS = 750, DROPS = 225
 
 /** How many dots there are in total. */
 export const DOTS = DOLPHINS * (SKIN + FINS) + SPLASHES * DROPS
