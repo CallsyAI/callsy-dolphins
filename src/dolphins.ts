@@ -49,6 +49,12 @@ export class Dolphins {
   readonly #sizes = new ResizeObserver(() => this.#apply())
   // Most pages switch their theme with an attribute of the root element.
   readonly #theme = new MutationObserver(() => this.#apply())
+  // Nobody sees the animation while it is scrolled away.
+  readonly #sight = new IntersectionObserver((entries) => {
+    this.#isInView = entries.at(-1)!.isIntersecting
+    this.#start()
+  })
+  #isInView = true
   #anchor: HTMLElement
   #settings: DolphinsSettings
   // Seconds since the dolphins started to dissolve, or 0.
@@ -139,6 +145,7 @@ export class Dolphins {
     this.#listeners.abort()
     this.#sizes.disconnect()
     this.#theme.disconnect()
+    this.#sight.disconnect()
     this.#painter?.destroy()
     this.#canvas.remove()
   }
@@ -148,6 +155,7 @@ export class Dolphins {
     const {signal} = this.#listeners
     this.#sizes.observe(this.#container)
     this.#sizes.observe(this.#anchor)
+    this.#sight.observe(this.#canvas)
     this.#theme.observe(document.documentElement, {attributes: true})
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.#apply(), {signal: signal})
 
@@ -214,9 +222,9 @@ export class Dolphins {
     this.#painter!.draw(this.#scene, {gone: this.#gone, film: SLOW * this.#settings.speed, pointer: this.#pointer})
   }
 
-  /** Starts the animation, if it is not running yet. */
+  /** Starts the animation, if it is in view and not running yet. */
   #start() {
-    if (this.#isCalm || this.#frameId) return
+    if (this.#isCalm || this.#frameId || !this.#isInView) return
     this.#lastFrame = performance.now()
     this.#frameId = requestAnimationFrame(this.#frame)
   }
@@ -238,7 +246,7 @@ export class Dolphins {
         this.#wait = some(.35, .9)
       }
     }
-    if (this.#gone > GONE_END) {
+    if (this.#gone > GONE_END || !this.#isInView) {
       this.#frameId = 0
       return this.#painter!.clear()
     }
