@@ -108,6 +108,7 @@ export class Scene {
   clear() {
     this.#isLeaving = false
     this.#jumpers.fill(null)
+    this.move.fill(0)
     this.splashes.fill(-1)
   }
 

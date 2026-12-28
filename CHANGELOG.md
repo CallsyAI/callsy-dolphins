@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 This project adheres to [semantic versioning](https://semver.org/).
 
+## 2.0.1
+
+- The animation pauses while it is scrolled out of view.
+- The flat line of foam on the water is gone. Only drops fly up and fall back.
+- A dolphin no longer flashes up for a moment after `reset`.
+
 ## 2.0.0
 
 The dolphins no longer explode. They swim on and turn into smoke, from the tail to the nose.

@@ -51,7 +51,7 @@ Dot water() {
   vec4 e = uSplash[i], t = uThrow[i], flow = uFlow[i];
   Dot none = Dot(vec3(uArea.xy, 0.), 1., 0.);
   if (e.w < 0.) return none;
-  float grain = pow(aSeed.z, 3.5), extra = fract(aSeed.x * 91.7 + aSeed.y * 37.3), pick = fract(aSeed.w * 53.1 + aSeed.z * 17.9);
+  float grain = pow(aSeed.z, 3.5), extra = fract(aSeed.x * 91.7 + aSeed.y * 37.3);
   float birth, ring, out1, up, lean, a = aSeed.x * 2. * PI;
 
   if (t.z < .5) {
@@ -85,23 +85,11 @@ Dot water() {
   float age = e.w - birth;
   if (age < 0.) return none;
   vec3 v = vec3(cos(a) * out1 + lean, up, sin(a) * out1), p = vec3(cos(a) * ring + t.w * birth * .12, 0., sin(a) * ring);
-  float alpha, size;
-
-  if (pick < .16 && t.z > .5) {
-    // Foam stays on the surface and spreads.
-    float open = 1. - exp(-age * 1.8);
-    p.x += cos(a) * open * t.y * (.1 + .3 * aSeed.y);
-    p.z += sin(a) * open * t.y * .2;
-    p.y = (.008 + .03 * extra) * (1. + .6 * sin(age * 7. + aSeed.y * 30.)) * exp(-age * .8);
-    alpha = .5 * exp(-age * 1.5) * smoothstep(0., .1, age);
-    size = 1.3;
-  } else {
-    float drag = mix(5., .3, sqrt(grain)), slowed = (1. - exp(-drag * age)) / drag;
-    p.xz += v.xz * slowed;
-    p.y = (v.y + GRAVITY / drag) * slowed - GRAVITY * age / drag;
-    alpha = mix(.42, .85, grain) * exp(-age * mix(1.5, .1, grain)) * step(0., p.y) * smoothstep(0., .02, age);
-    size = mix(1., 3.1, grain);
-  }
+  float drag = mix(5., .3, sqrt(grain)), slowed = (1. - exp(-drag * age)) / drag;
+  p.xz += v.xz * slowed;
+  p.y = (v.y + GRAVITY / drag) * slowed - GRAVITY * age / drag;
+  float alpha = mix(.42, .85, grain) * exp(-age * mix(1.5, .1, grain)) * step(0., p.y) * smoothstep(0., .02, age);
+  float size = mix(1., 3.1, grain);
   return Dot(e.xyz + p * t.x, size * clamp(t.x / 90., .8, 1.4), alpha);
 }
 

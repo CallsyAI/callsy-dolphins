@@ -9,7 +9,7 @@ Real physics. No dependencies. 11 kB.
 [![npm](https://img.shields.io/npm/v/@callsy/dolphins?color=black&label=npm)](https://www.npmjs.com/package/@callsy/dolphins)
 [![CI](https://github.com/CallsyAI/callsy-dolphins/actions/workflows/ci.yml/badge.svg)](https://github.com/CallsyAI/callsy-dolphins/actions/workflows/ci.yml)
 [![types](https://img.shields.io/npm/types/@callsy/dolphins?color=black)](https://www.npmjs.com/package/@callsy/dolphins)
-[![license](https://img.shields.io/npm/l/@callsy/dolphins?color=black)](LICENSE)
+[![license](https://img.shields.io/github/license/CallsyAI/callsy-dolphins?color=black)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/hero-dark.webp">
@@ -182,7 +182,7 @@ new Dolphins({container: card, anchor: card.querySelector("footer"), jump: "leap
 ## Good to know
 
 - **Less motion.** A still picture shows when the system asks for reduced motion, and it goes away without the smoke. The callback still runs.
-- **Speed.** Everything is drawn with one shader on the graphics card. The animation stops completely when the smoke is gone.
+- **Speed.** Everything is drawn with one shader on the graphics card. It pauses while it is scrolled away, and stops completely when the smoke is gone.
 - **Browsers.** It works in every browser with WebGL2. Without it nothing shows, and the callback of `dissolve` still runs.
 - **Screen readers.** The canvas is hidden from them.
 - **Servers.** You can import and render it on a server. The dolphins start in the browser.
